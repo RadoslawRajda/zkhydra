@@ -479,7 +479,10 @@ def generate_ground_truth(
 
 
 def precompile_circuit(
-    input_paths: Input, scratch_dir: Path, timeout: int
+    input_paths: Input,
+    scratch_dir: Path,
+    timeout: int,
+    compiler_flags: tuple[str, ...] | None = None,
 ) -> Input | None:
     """Compile circom once so ecneproject / picus can reuse the artifacts.
 
@@ -490,10 +493,11 @@ def precompile_circuit(
     cmd = [
         "circom",
         input_paths.circuit_file,
-        "--r1cs",
-        "--sym",
-        "--wasm",
-        "--O0",
+        *(
+            compiler_flags
+            if compiler_flags is not None
+            else ("--r1cs", "--sym", "--wasm", "--O0")
+        ),
         "-o",
         str(scratch_dir),
         *input_paths.link_flags,

@@ -43,16 +43,19 @@ Examples:
 
   # Evaluate zkbugs dataset
   %(prog)s zkbugs --dataset zkbugs/dataset/circom/ --dsl circom --tools all --timeout 600 --output zkbugs-run-1
+
+  # Run the local Circom Security corpus (direct is the default)
+  %(prog)s corpus --tools all --jobs 4 --output output/circom-security-direct
         """,
     )
 
     # Mode selection
     parser.add_argument(
         "mode",
-        choices=["analyze", "evaluate", "zkbugs", "fp"],
+        choices=["analyze", "evaluate", "zkbugs", "fp", "corpus"],
         help="Mode: 'analyze' for single circuit, 'zkbugs' for dataset "
-        "evaluation, 'fp' for the false-positive experiment over a clean/fixed "
-        "corpus",
+        "evaluation, 'fp' for the false-positive experiment, 'corpus' for "
+        "manifest-defined Circom targets",
     )
 
     # Input/Output
@@ -69,6 +72,21 @@ Examples:
         type=Path,
         required=False,
         help="Dataset directory for zkbugs mode (e.g., zkbugs/dataset/circom/)",
+    )
+    parser.add_argument(
+        "--manifest",
+        type=Path,
+        help="Manifest for corpus mode (default: corpora/circom-security/manifest.toml)",
+    )
+    parser.add_argument(
+        "--corpus-mode",
+        choices=["direct", "original", "both"],
+        default="direct",
+        help="Target variants for corpus mode (default: direct)",
+    )
+    parser.add_argument(
+        "--cases",
+        help="Comma-separated exact case names for corpus mode",
     )
     parser.add_argument(
         "--output",
@@ -154,8 +172,8 @@ Examples:
         "-j",
         type=int,
         default=1,
-        help="Number of parallel workers for zkbugs mode. Each worker runs "
-        "one bug at a time; tools within a bug stay sequential. Default: 1.",
+        help="Number of parallel workers for zkbugs, fp, or corpus mode. "
+        "Tools within one target stay sequential. Default: 1.",
     )
     parser.add_argument(
         "--random-bugs",
@@ -185,7 +203,22 @@ Examples:
         sys.exit(1)
 
     # Mode-specific validation
-    if args.mode in ("zkbugs", "fp"):
+    if args.mode == "corpus":
+        if args.vanilla:
+            parser.error("--vanilla is unavailable in corpus mode")
+        if args.dsl != "circom":
+            parser.error("corpus mode supports Circom only")
+        if args.manifest is None:
+            args.manifest = Path("corpora/circom-security/manifest.toml")
+        if not args.manifest.is_file():
+            parser.error(f"manifest not found: {args.manifest}")
+        if args.jobs < 1:
+            parser.error("--jobs must be positive")
+        if args.bugs_file is not None and not args.bugs_file.is_file():
+            parser.error(f"--bugs-file not found: {args.bugs_file}")
+        if args.bugs or args.bugs_file:
+            parser.error("use --cases with corpus mode")
+    elif args.mode in ("zkbugs", "fp"):
         # zkbugs / fp modes both evaluate a dataset/corpus directory
         if not args.dataset and not args.vanilla:
             logging.error(f"--dataset is required for {args.mode} mode")
