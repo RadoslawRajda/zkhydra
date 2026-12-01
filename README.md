@@ -46,6 +46,91 @@ docker-compose run --rm zkhydra uv run python -m zkhydra.main analyze \
   --tools circomspect,circom_civer,picus
 ```
 
+## Circom Security Corpus
+
+The repository maintains one corpus manifest at
+`corpora/circom-security/manifest.toml`. Each case has a descriptive name,
+a pinned upstream repository and commit, and separate `direct` and `original`
+entrypoints. The 46 cases provide 46 direct and 45 original targets. The
+`SignFp-nonunique-sign` original entrypoint is explicitly unavailable because
+its historical generated circuit cannot be reproduced from public inputs.
+
+Prepare pinned sources once from the repository root. The script reuses the
+ignored `corpora/circom-security/cache/` on later runs and verifies Git
+revisions and npm archive integrity. It does not need a sibling checkout of
+zkbugs or zk-security-lab.
+
+```bash
+./scripts/prepare_circom_corpus.sh
+```
+
+Run the corpus using the local zkHydra package and the prepared source cache.
+`direct` is the default. Each target has its own output directory and the run
+writes `summary.json` with tool statuses and finding counts; a successful tool
+status does not itself establish that the known vulnerability was detected.
+
+```bash
+# Direct: 46 targets
+docker compose run --rm \
+  -v "$(pwd)/zkhydra:/zkhydra/zkhydra" \
+  -v "$(pwd)/corpora:/zkhydra/corpora" \
+  zkhydra uv run python -m zkhydra.main corpus \
+    --tools all --jobs 4 --timeout 600 --log-file \
+    --output output/circom-security-direct
+
+# Original: 45 targets; the missing SignFp variant is recorded as unavailable
+docker compose run --rm \
+  -v "$(pwd)/zkhydra:/zkhydra/zkhydra" \
+  -v "$(pwd)/corpora:/zkhydra/corpora" \
+  zkhydra uv run python -m zkhydra.main corpus \
+    --corpus-mode original --tools all --jobs 4 --timeout 600 --log-file \
+    --output output/circom-security-original
+
+# Or run both sets in one output directory
+uv run python -m zkhydra.main corpus --corpus-mode both \
+  --tools circomspect --cases koukyosyumei_clamp_comparator_overflow \
+  --output output/circom-security-smoke
+```
+
+To add a case, assign two unused `target-NNN` IDs and add one complete
+`[[cases]]` entry. This existing case illustrates the entire hand-edited
+record; its direct wrapper is the tracked file at
+`cases/koukyosyumei_clamp_comparator_overflow/direct.circom` under the corpus
+directory. The original source is resolved from the pinned zkbugs checkout.
+
+```toml
+[[cases]]
+name = "koukyosyumei_clamp_comparator_overflow"
+repo = "https://github.com/inference-labs-inc/subnet-2-circom.git"
+commit = "d310309c141d36504b3486cebd96ed70ef3a4fdf"
+report = "https://github.com/zksecurity/zkbugs/blob/a0eed744ba1a816acaa2fae597f4e79b4fd01aea/dataset/circom/inference-labs-inc/subnet-2-circom/koukyosyumei_clamp_comparator_overflow/zkbugs_config.json"
+flags = ["--O0", "--r1cs", "--sym", "--wasm"]
+license = "No LICENSE or NOTICE found at the pinned commit"
+
+[cases.direct]
+target_id = "target-009"
+entrypoint = "local:cases/koukyosyumei_clamp_comparator_overflow/direct.circom"
+include = ["project:."]
+
+[cases.original]
+target_id = "target-010"
+entrypoint = "zkbugs:dataset/codebases/circom/inference-labs-inc/subnet-2-circom/d310309c141d36504b3486cebd96ed70ef3a4fdf/src/generated/clamp_main.circom"
+```
+
+The wrapper contains:
+
+```circom
+pragma circom 2.0.0;
+include "src/clampTensor.circom";
+component main = Clamp(40);
+```
+
+For a new case, edit only the manifest and add a local wrapper when the direct
+entrypoint needs one. Run `./scripts/prepare_circom_corpus.sh --case NAME` to
+validate and stage it. Some cases require a compiler or parser version absent
+from the published Docker image; tool errors remain visible in their result
+files and are not counted as detections.
+
 ## Running on zkbugs Dataset
 
 The [zkbugs dataset](https://github.com/zksecurity/zkbugs) contains real-world Circom vulnerabilities. zkhydra does NOT vendor it as a submodule — clone it yourself outside the zkhydra tree and point `--dataset` at it. Each bug's entrypoint, input JSON, ptau, codebase path, and `-l` link flags are resolved from the runner contract (`scripts/print_bug_vars.sh` inside the zkbugs repo).
