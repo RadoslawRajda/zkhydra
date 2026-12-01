@@ -64,6 +64,16 @@ zkbugs or zk-security-lab.
 ./scripts/prepare_circom_corpus.sh
 ```
 
+After preparation, run both Docker benchmarks sequentially with one command:
+
+```bash
+./scripts/run_circom_security_benchmark.sh
+```
+
+This writes direct results to `output/circom-security-direct/` and original
+results to `output/circom-security-original/`. The script stops if the direct
+command fails; rerun it after resolving the error to continue.
+
 Run the corpus using the local zkHydra package and the prepared source cache.
 `direct` is the default. Each target has its own output directory and the run
 writes `summary.json` with tool statuses and finding counts; a successful tool
