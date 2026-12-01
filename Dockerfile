@@ -48,7 +48,7 @@ RUN apt-get update && apt-get install -y \
 # Note: CoCoA is GPL-licensed, so we need --gpl flag
 RUN git clone --depth 1 https://github.com/cvc5/cvc5.git && \
     cd cvc5 && \
-    ./configure.sh --auto-download --cocoa --gpl --production --prefix=/usr/local && \
+    ./configure.sh unrestricted --auto-download --cocoa --gpl --prefix=/usr/local && \
     cd build && \
     make -j$(nproc) && \
     ls -la bin/cvc5
