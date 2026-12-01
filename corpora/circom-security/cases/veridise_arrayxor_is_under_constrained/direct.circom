@@ -1,0 +1,10 @@
+pragma circom 2.0.5;
+include "circuits/bitify.circom";
+include "circuits/binsum.circom";
+include "./constants.circom";
+include "./pairing/bigint_func.circom";
+include "./pairing/bigint.circom";
+include "./pairing/field_elements_func.circom";
+include "./pairing/fp.circom";
+include "./hash_to_field.circom";
+component main = ArrayXOR(4);

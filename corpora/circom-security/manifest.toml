@@ -1,0 +1,973 @@
+schema_version = 1
+
+[sources.zkbugs]
+repo = "https://github.com/zksecurity/zkbugs.git"
+commit = "a0eed744ba1a816acaa2fae597f4e79b4fd01aea"
+setup = "zkbugs"
+
+[sources.rainbow-bridge-verifier-circom-001efac3]
+repo = "https://github.com/Electron-Labs/rainbow-bridge-verifier-circom.git"
+commit = "001efac34cc147dae1dced26665162e664241520"
+
+[sources.subnet-2-2498608b]
+repo = "https://github.com/inference-labs-inc/subnet-2.git"
+commit = "2498608bae6d3c7ed7f46fd3e4a8211603e162d5"
+
+[sources.zkkit]
+repo = "https://github.com/zk-kit/zk-kit.circom.git"
+commit = "8707a902ba2ef19d1656c24cbd340fe6de6041b5"
+
+[sources.ed25519]
+repo = "https://github.com/Electron-Labs/ed25519-circom.git"
+commit = "e974f8401ea3871aff8410f8e599f830c87a55a6"
+
+[sources.openpassport]
+url = "https://registry.npmjs.org/@openpassport/zk-email-circuits/-/zk-email-circuits-6.1.2.tgz"
+integrity = "sha512-wpp/HG9mZqAtrAQRaS1PUs216gu0SNtRCo7SkSXG95Na6T0V4mcEHnBnnbc7E/UXXb1WVxwVMXiV8pSXd5Enxw=="
+
+[sources.circomlib024]
+url = "https://registry.npmjs.org/circomlib/-/circomlib-0.2.4.tgz"
+integrity = "sha512-5x1/kn+7MJaakdGdKRCDMSCVsioyhFgWYCf2dbbd9xMmnZkMFjJpKzsE0UxncprFjyU2A8sVB1eb5Gj0pMaQBg=="
+
+[sources.electronsha512]
+url = "https://registry.npmjs.org/@electron-labs/sha512/-/sha512-1.0.4.tgz"
+integrity = "sha512-WaU89leCfuwR9TFIUyTyX6ZBOaykdD8pIw0rCsuSaOCs0e4ppO4K6VYIcZA6Bi//MCz5Gzdqrv+O3qPBTRWGBw=="
+
+[[cases]]
+name = "veridise_creditnoteproofs_can_be_stolen"
+repo = "https://github.com/Arianee/arianee-sdk.git"
+commit = "b7da01e0c81b9cccdc257040997c3500eb59db4f"
+report = "https://github.com/zksecurity/zkbugs/blob/a0eed744ba1a816acaa2fae597f4e79b4fd01aea/reports/documents/veridise-arianee.pdf"
+compiler = "2.1.8"
+flags = ["--O2", "--r1cs", "--sym"]
+license = "SDK package metadata MIT with no license text; ArianeeMaster package UNLICENSED; circomlib 2.0.5 LGPL-3.0"
+
+[cases.direct]
+target_id = "target-001"
+entrypoint = "zkbugs:dataset/circom/Arianee/arianee-sdk/veridise_creditnoteproofs_can_be_stolen/circuit.circom"
+include = ["zkbugs:dataset/codebases/circom/Arianee/arianee-sdk/b7da01e0c81b9cccdc257040997c3500eb59db4f"]
+
+[cases.original]
+target_id = "target-002"
+entrypoint = "project:packages/privacy-circuits/src/circom/creditVerifier/creditVerifier.circom"
+maps = { "../../node_modules/circomlib/circuits" = "zkbugs:dataset/circom/dependencies/circomlib/circuits" }
+
+[[cases]]
+name = "openzeppelin_non_determinism_of_some_inputs"
+repo = "https://github.com/Moonsong-Labs/zksync-social-login-circuit.git"
+commit = "27cda6e74492fbad4aa3ca37ff5084ed391b534b"
+report = "https://github.com/zksecurity/zkbugs/blob/a0eed744ba1a816acaa2fae597f4e79b4fd01aea/dataset/circom/Moonsong-Labs/zksync-social-login-circuit/openzeppelin_non_determinism_of_some_inputs/zkbugs_config.json"
+license = "Root package declares MIT without LICENSE text; @zk-email/circuits@6.3.2 MIT; circomlib@2.0.5 GPL-3.0"
+
+[cases.direct]
+target_id = "target-003"
+entrypoint = "local:cases/openzeppelin_non_determinism_of_some_inputs/sources/direct.circom"
+include = ["project:."]
+
+[cases.direct.maps]
+"@zk-email/circuits" = "zkbugs:dataset/codebases/circom/Moonsong-Labs/zksync-social-login-circuit/27cda6e74492fbad4aa3ca37ff5084ed391b534b/node_modules/@zk-email/circuits"
+"circomlib/circuits" = "zkbugs:dataset/circom/dependencies/circomlib/circuits"
+
+[cases.original]
+target_id = "target-004"
+entrypoint = "zkbugs:dataset/codebases/circom/Moonsong-Labs/zksync-social-login-circuit/27cda6e74492fbad4aa3ca37ff5084ed391b534b/jwt-tx-validation.circom"
+
+[cases.original.maps]
+"@zk-email/circuits" = "zkbugs:dataset/codebases/circom/Moonsong-Labs/zksync-social-login-circuit/27cda6e74492fbad4aa3ca37ff5084ed391b534b/node_modules/@zk-email/circuits"
+"circomlib/circuits" = "zkbugs:dataset/circom/dependencies/circomlib/circuits"
+
+[[cases]]
+name = "veridise_missing_range_checks_on_comparison_circuits"
+repo = "https://github.com/Unirep/Unirep.git"
+commit = "0985a28c38c8b2e7b7a9e80f43e63179fdd08b89"
+report = "https://developer.unirep.io/assets/files/VAR_Unirep-fd2248829d28ad53c4c2a01ef87d9015.pdf"
+license = "Unirep MIT; bundled circomlib GPL-3.0 (upstream package.json); entire bundle is not MIT-only"
+
+[cases.direct]
+target_id = "target-005"
+entrypoint = "zkbugs:dataset/circom/Unirep/Unirep/veridise_missing_range_checks_on_comparison_circuits/circuit.circom"
+include = ["zkbugs:dataset/codebases/circom/Unirep/Unirep/0985a28c38c8b2e7b7a9e80f43e63179fdd08b89"]
+
+[cases.original]
+target_id = "target-006"
+entrypoint = "local:cases/veridise_missing_range_checks_on_comparison_circuits/original.circom"
+
+[[cases]]
+name = "koukyosyumei_unconstrained_base64_decoded_len"
+repo = "https://github.com/aptos-labs/keyless-zk-proofs.git"
+commit = "fd160220a88a5becf0f91ea1a5425fdd537c7399"
+report = "https://github.com/aptos-labs/keyless-zk-proofs/issues/50"
+license = "Apache-2.0 with circomlib dependency notice"
+
+[cases.direct]
+target_id = "target-007"
+entrypoint = "local:cases/koukyosyumei_unconstrained_base64_decoded_len/direct.circom"
+include = ["project:."]
+maps = { "circomlib/circuits" = "zkbugs:dataset/circom/dependencies/circomlib/circuits" }
+
+[cases.original]
+target_id = "target-008"
+entrypoint = "zkbugs:dataset/codebases/circom/aptos-labs/keyless-zk-proofs/fd160220a88a5becf0f91ea1a5425fdd537c7399/circuit/templates/generated/base64_decoded_length_main.circom"
+maps = { "circomlib/circuits" = "zkbugs:dataset/circom/dependencies/circomlib/circuits" }
+
+[[cases]]
+name = "koukyosyumei_clamp_comparator_overflow"
+repo = "https://github.com/inference-labs-inc/subnet-2-circom.git"
+commit = "d310309c141d36504b3486cebd96ed70ef3a4fdf"
+report = "https://github.com/zksecurity/zkbugs/blob/a0eed744ba1a816acaa2fae597f4e79b4fd01aea/dataset/circom/inference-labs-inc/subnet-2-circom/koukyosyumei_clamp_comparator_overflow/zkbugs_config.json"
+flags = ["--O0", "--r1cs", "--sym", "--wasm"]
+license = "No LICENSE or NOTICE found at the pinned commit"
+
+[cases.direct]
+target_id = "target-009"
+entrypoint = "local:cases/koukyosyumei_clamp_comparator_overflow/direct.circom"
+include = ["project:."]
+
+[cases.original]
+target_id = "target-010"
+entrypoint = "zkbugs:dataset/codebases/circom/inference-labs-inc/subnet-2-circom/d310309c141d36504b3486cebd96ed70ef3a4fdf/src/generated/clamp_main.circom"
+
+[[cases]]
+name = "koukyosyumei_subtract_unconstrained_multiplier"
+repo = "https://github.com/inference-labs-inc/subnet-2-circom.git"
+commit = "d310309c141d36504b3486cebd96ed70ef3a4fdf"
+report = "https://github.com/inference-labs-inc/subnet-2-circom/pull/2"
+license = "Historical subnet-2@2498608 bundled model source: MIT; separate subnet-2-circom@d310309c has no verified license"
+
+[cases.direct]
+target_id = "target-011"
+entrypoint = "local:cases/koukyosyumei_subtract_unconstrained_multiplier/direct.circom"
+include = ["project:."]
+
+[cases.direct.maps]
+"./subtractTensor.circom" = "subnet-2-2498608b:neurons/deployment_layer/model_55de10a6bcf638af4bc79901d63204a9e5b1c6534670aa03010bae6045e3d0e8/src/subtractTensor.circom"
+
+[cases.original]
+target_id = "target-012"
+entrypoint = "zkbugs:dataset/codebases/circom/inference-labs-inc/subnet-2-circom/d310309c141d36504b3486cebd96ed70ef3a4fdf/src/generated/subtract_main.circom"
+
+[[cases]]
+name = "veridise_babyjubjub_suborder_constraints_not_applied_correctly"
+repo = "https://github.com/pantherfoundation/panther-core.git"
+commit = "b464348b33155a5877f67c085c7206dc29ad7cb7"
+report = "https://github.com/zksecurity/zkbugs/blob/a0eed744ba1a816acaa2fae597f4e79b4fd01aea/reports/documents/veridise-panther.pdf"
+compiler = "2.1.9"
+flags = ["--r1cs", "--sym", "--wasm"]
+license = "Panther BSL-1.1; utils.circom ISC; circomlib GPL-3.0"
+
+[cases.direct]
+target_id = "target-013"
+entrypoint = "zkbugs:dataset/circom/pantherfoundation/panther-core/veridise_babyjubjub_suborder_constraints_not_applied_correctly/circuit.circom"
+include = ["project:."]
+
+[cases.original]
+target_id = "target-014"
+entrypoint = "zkbugs:dataset/codebases/circom/pantherfoundation/panther-core/b464348b33155a5877f67c085c7206dc29ad7cb7/circuits/circuits/mainZTransactionV1.circom"
+
+[[cases]]
+name = "veridise_blacklist_states_not_representable_in_field"
+repo = "https://github.com/pantherfoundation/panther-core.git"
+commit = "b464348b33155a5877f67c085c7206dc29ad7cb7"
+report = "https://github.com/zksecurity/zkbugs/blob/a0eed744ba1a816acaa2fae597f4e79b4fd01aea/dataset/circom/pantherfoundation/panther-core/veridise_blacklist_states_not_representable_in_field/README.md"
+compiler = "2.1.9"
+flags = ["--O0", "--r1cs", "--wasm", "--sym"]
+license = "Panther BSL-1.1; circomlib@2.0.5 GPL-3.0"
+
+[cases.direct]
+target_id = "target-015"
+entrypoint = "local:cases/veridise_blacklist_states_not_representable_in_field/sources/direct.circom"
+include = ["project:."]
+
+[cases.original]
+target_id = "target-016"
+entrypoint = "zkbugs:dataset/codebases/circom/pantherfoundation/panther-core/b464348b33155a5877f67c085c7206dc29ad7cb7/circuits/circuits/mainZTransactionV1.circom"
+
+[[cases]]
+name = "veridise_bypassing_internal_transfer_limits_via_swaps"
+repo = "https://github.com/pantherfoundation/panther-core.git"
+commit = "06a818632053719b56ace37ef12c9b31904af1e2"
+report = "https://github.com/zksecurity/zkbugs/blob/a0eed744ba1a816acaa2fae597f4e79b4fd01aea/reports/documents/veridise-panther-2.pdf"
+compiler = "2.1.9"
+license = "Panther root LGPL-3.0; Circom files GPL-3.0-only and ISC; circuits package UNLICENSED/private"
+
+[cases.direct]
+target_id = "target-017"
+entrypoint = "zkbugs:dataset/circom/pantherfoundation/panther-core/veridise_bypassing_internal_transfer_limits_via_swaps/circuit.circom"
+include = ["zkbugs:dataset/codebases/circom/pantherfoundation/panther-core/06a818632053719b56ace37ef12c9b31904af1e2"]
+maps = { "circuits" = "zkbugs:dataset/circom/dependencies/circomlib/circuits" }
+
+[cases.original]
+target_id = "target-018"
+entrypoint = "project:circuits/circuits/mainZSwapV1.circom"
+
+[cases.original.maps]
+"../../node_modules/circomlib/circuits" = "zkbugs:dataset/circom/dependencies/circomlib/circuits"
+"../node_modules/circomlib/circuits" = "zkbugs:dataset/circom/dependencies/circomlib/circuits"
+
+[[cases]]
+name = "veridise_fortxreward_abstracted_away_in_reward_calc"
+repo = "https://github.com/pantherfoundation/panther-core.git"
+commit = "b464348b33155a5877f67c085c7206dc29ad7cb7"
+report = "https://veridise.com/wp-content/uploads/2025/11/VAR-PantherProtocol-240926-V8.pdf"
+compiler = "2.1.9"
+license = "Panther root BSL 1.1 with 2025-11-25 change date; circuit SPDX ISC; pinned circomlib 2.0.5 package and source headers GPL-3.0-or-later"
+
+[cases.direct]
+target_id = "target-019"
+entrypoint = "zkbugs:dataset/circom/pantherfoundation/panther-core/veridise_fortxreward_abstracted_away_in_reward_calc/circuit.circom"
+include = ["zkbugs:dataset/codebases/circom/pantherfoundation/panther-core/b464348b33155a5877f67c085c7206dc29ad7cb7"]
+
+[cases.original]
+target_id = "target-020"
+entrypoint = "project:circuits/circuits/mainZTransactionV1.circom"
+include = ["project:circuits/circuits/templates"]
+overrides = { "./templates/rewardsExtended.circom" = "local:cases/veridise_fortxreward_abstracted_away_in_reward_calc/sources/rewardsExtended.circom" }
+
+[[cases]]
+name = "veridise_kyt_signature_verification_fails_nonzero_hash"
+repo = "https://github.com/pantherfoundation/panther-core.git"
+commit = "b464348b33155a5877f67c085c7206dc29ad7cb7"
+report = "https://veridise.com/wp-content/uploads/2025/11/VAR-PantherProtocol-240926-V8.pdf"
+compiler = "2.1.9"
+license = "Panther root BSL 1.1 with 2025-11-25 change date; circuit SPDX ISC; pinned circomlib 2.0.5 package and source headers GPL-3.0-or-later"
+
+[cases.direct]
+target_id = "target-021"
+entrypoint = "zkbugs:dataset/circom/pantherfoundation/panther-core/veridise_kyt_signature_verification_fails_nonzero_hash/circuit.circom"
+include = ["zkbugs:dataset/codebases/circom/pantherfoundation/panther-core/b464348b33155a5877f67c085c7206dc29ad7cb7"]
+
+[cases.original]
+target_id = "target-022"
+entrypoint = "project:circuits/circuits/mainZSwapV1.circom"
+
+[[cases]]
+name = "veridise_nullifier_verification_can_be_disabled"
+repo = "https://github.com/pantherfoundation/panther-core.git"
+commit = "b464348b33155a5877f67c085c7206dc29ad7cb7"
+report = "https://github.com/zksecurity/zkbugs/blob/a0eed744ba1a816acaa2fae597f4e79b4fd01aea/dataset/circom/pantherfoundation/panther-core/veridise_nullifier_verification_can_be_disabled/README.md"
+compiler = "2.1.9"
+flags = ["--r1cs", "--wasm", "--sym"]
+license = "Panther BSL-1.1; circomlib@2.0.5 GPL-3.0"
+
+[cases.direct]
+target_id = "target-023"
+entrypoint = "zkbugs:dataset/circom/pantherfoundation/panther-core/veridise_nullifier_verification_can_be_disabled/circuit.circom"
+include = ["zkbugs:dataset/codebases/circom/pantherfoundation/panther-core/b464348b33155a5877f67c085c7206dc29ad7cb7"]
+
+[cases.original]
+target_id = "target-024"
+entrypoint = "project:circuits/circuits/mainZSwapV1.circom"
+
+[[cases]]
+name = "veridise_unsafe_num2bits_254_blacklist_leaf"
+repo = "https://github.com/pantherfoundation/panther-core.git"
+commit = "b464348b33155a5877f67c085c7206dc29ad7cb7"
+report = "https://github.com/zksecurity/zkbugs/blob/a0eed744ba1a816acaa2fae597f4e79b4fd01aea/dataset/circom/pantherfoundation/panther-core/veridise_unsafe_num2bits_254_blacklist_leaf/README.md"
+compiler = "2.2.2"
+flags = ["--O0", "--r1cs", "--wasm", "--sym"]
+license = "Panther BSL-1.1; circomlib@2.0.5 GPL-3.0"
+
+[cases.direct]
+target_id = "target-025"
+entrypoint = "local:cases/veridise_unsafe_num2bits_254_blacklist_leaf/sources/direct.circom"
+include = ["project:."]
+
+[cases.original]
+target_id = "target-026"
+entrypoint = "zkbugs:dataset/codebases/circom/pantherfoundation/panther-core/b464348b33155a5877f67c085c7206dc29ad7cb7/circuits/circuits/mainZTransactionV1.circom"
+
+[[cases]]
+name = "veridise_zaccount_renewal_kyc_expiry_not_validated"
+repo = "https://github.com/pantherfoundation/panther-core.git"
+commit = "b464348b33155a5877f67c085c7206dc29ad7cb7"
+report = "https://github.com/zksecurity/zkbugs/blob/a0eed744ba1a816acaa2fae597f4e79b4fd01aea/reports/documents/veridise-panther.pdf"
+compiler = "2.1.9"
+license = "Panther root BSL 1.1 with 2025-11-25 change date; circuit SPDX ISC; pinned circomlib 2.0.5 package and source headers GPL-3.0-or-later"
+
+[cases.direct]
+target_id = "target-027"
+entrypoint = "zkbugs:dataset/circom/pantherfoundation/panther-core/veridise_zaccount_renewal_kyc_expiry_not_validated/circuit.circom"
+include = ["zkbugs:dataset/codebases/circom/pantherfoundation/panther-core/b464348b33155a5877f67c085c7206dc29ad7cb7"]
+
+[cases.original]
+target_id = "target-028"
+entrypoint = "project:circuits/circuits/mainZAccountRenewalV1.circom"
+
+[[cases]]
+name = "veridise_zone_id_inclusion_prover_bypass"
+repo = "https://github.com/pantherfoundation/panther-core.git"
+commit = "b464348b33155a5877f67c085c7206dc29ad7cb7"
+report = "https://github.com/zksecurity/zkbugs/blob/a0eed744ba1a816acaa2fae597f4e79b4fd01aea/reports/documents/veridise-panther.pdf"
+compiler = "2.1.9"
+flags = ["--r1cs", "--sym", "--wasm"]
+license = "Panther root BSL 1.1 (change date 2025-11-25), circuit file SPDX ISC; pinned npm circomlib@2.0.5 metadata and included file headers say GPL-3.0-or-later. Later upstream license metadata differs; the package version and source headers govern this recorded provenance."
+
+[cases.direct]
+target_id = "target-029"
+entrypoint = "local:cases/veridise_zone_id_inclusion_prover_bypass/sources/direct.circom"
+include = ["project:."]
+
+[cases.original]
+target_id = "target-030"
+entrypoint = "zkbugs:dataset/codebases/circom/pantherfoundation/panther-core/b464348b33155a5877f67c085c7206dc29ad7cb7/circuits/circuits/mainZTransactionV1.circom"
+
+[[cases]]
+name = "veridise_zone_limits_bypass_zswapv1"
+repo = "https://github.com/pantherfoundation/panther-core.git"
+commit = "b464348b33155a5877f67c085c7206dc29ad7cb7"
+report = "https://veridise.com/wp-content/uploads/2025/11/VAR-PantherProtocol-240926-V8.pdf"
+compiler = "2.1.9"
+license = "Panther root BSL 1.1 with 2025-11-25 change date; circuit SPDX ISC; pinned circomlib 2.0.5 package and source headers GPL-3.0-or-later"
+
+[cases.direct]
+target_id = "target-031"
+entrypoint = "zkbugs:dataset/circom/pantherfoundation/panther-core/veridise_zone_limits_bypass_zswapv1/circuit.circom"
+include = ["zkbugs:dataset/codebases/circom/pantherfoundation/panther-core/b464348b33155a5877f67c085c7206dc29ad7cb7"]
+
+[cases.original]
+target_id = "target-032"
+entrypoint = "project:circuits/circuits/mainZSwapV1.circom"
+
+[[cases]]
+name = "koukyosyumei_under_constrained_date_encoder"
+repo = "https://github.com/rarimo/passport-zk-circuits.git"
+commit = "9143bc77eb2bdbd174eaa61b25b11adb5ee99f61"
+report = "https://github.com/rarimo/passport-zk-circuits/pull/60"
+license = "MIT"
+
+[cases.direct]
+target_id = "target-033"
+entrypoint = "zkbugs:dataset/circom/rarimo/passport-zk-circuits/koukyosyumei_under_constrained_date_encoder/circuit.circom"
+include = ["project:."]
+
+[cases.original]
+target_id = "target-034"
+entrypoint = "zkbugs:dataset/codebases/circom/rarimo/passport-zk-circuits/9143bc77eb2bdbd174eaa61b25b11adb5ee99f61/circuits/identityManagement/queryIdentity.circom"
+maps = { "circomlib/circuits" = "zkbugs:dataset/circom/dependencies/circomlib/circuits" }
+
+[[cases]]
+name = "zksecurity_missing_boolean_constraints_in_the_merkle_tree_path_leads_to_an_attacker_being_able_to_craft_a_fake_merkle_proof_for_an_arbitrary_leaf"
+repo = "https://github.com/selfxyz/self.git"
+commit = "4f18c75041bb47c1862169eef82c22067642a83a"
+report = "https://pse.dev/blog/under-constrained-bug-in-binary-merkle-root-circuit-fixed-in-v200"
+flags = ["--r1cs", "--wasm", "--sym"]
+license = "ZK-Kit BinaryMerkleRoot MIT; circomlib@2.0.5 GPL-3.0"
+
+[cases.direct]
+target_id = "target-035"
+entrypoint = "local:cases/zksecurity_missing_boolean_constraints_in_the_merkle_tree_path_leads_to_an_attacker_being_able_to_craft_a_fake_merkle_proof_for_an_arbitrary_leaf/sources/direct.circom"
+
+[cases.direct.maps]
+"binary-merkle-root.circom" = "zkkit:packages/binary-merkle-root/src/binary-merkle-root.circom"
+"poseidon.circom" = "zkbugs:dataset/circom/dependencies/circomlib/circuits/poseidon.circom"
+"mux1.circom" = "zkbugs:dataset/circom/dependencies/circomlib/circuits/mux1.circom"
+"comparators.circom" = "zkbugs:dataset/circom/dependencies/circomlib/circuits/comparators.circom"
+
+[cases.original]
+target_id = "target-036"
+entrypoint = "zkbugs:dataset/codebases/circom/selfxyz/self/4f18c75041bb47c1862169eef82c22067642a83a/circuits/circuits/register_id/instances/register_id_sha256_sha256_sha256_rsa_65537_4096.circom"
+
+[cases.original.maps]
+"circom-bigint/circuits" = "zkbugs:dataset/codebases/circom/0xbok/circom-bigint/436665bf01728ae8c581fdb39e8428cb6b835c37/circuits"
+"circomlib/circuits" = "zkbugs:dataset/circom/dependencies/circomlib/circuits"
+"@openpassport/zk-email-circuits" = "openpassport:."
+"@zk-kit/binary-merkle-root.circom/src" = "zkkit:packages/binary-merkle-root/src"
+"poseidon.circom" = "zkbugs:dataset/circom/dependencies/circomlib/circuits/poseidon.circom"
+"mux1.circom" = "zkbugs:dataset/circom/dependencies/circomlib/circuits/mux1.circom"
+"comparators.circom" = "zkbugs:dataset/circom/dependencies/circomlib/circuits/comparators.circom"
+
+[[cases]]
+name = "veridise_no_zero_value_validation"
+repo = "https://github.com/semaphore-protocol/semaphore.git"
+commit = "27320f17233b18de477a74919084fba76513470f"
+report = "https://semaphore.pse.dev/Semaphore_3.0.0_Audit.pdf"
+license = "Semaphore MIT; circomlib@2.0.5 GPL-3.0"
+
+[cases.direct]
+target_id = "target-037"
+entrypoint = "zkbugs:dataset/circom/semaphore-protocol/semaphore/veridise_no_zero_value_validation/circuit.circom"
+include = ["zkbugs:dataset/codebases/circom/semaphore-protocol/semaphore/27320f17233b18de477a74919084fba76513470f"]
+
+[cases.original]
+target_id = "target-038"
+entrypoint = "project:packages/circuits/semaphore.circom"
+maps = { "../node_modules/circomlib/circuits" = "zkbugs:dataset/circom/dependencies/circomlib/circuits" }
+
+[[cases]]
+name = "trailofbits_incorrect_handling_of_point_doubling_can_allow_signature_forgery"
+repo = "https://github.com/succinctlabs/telepathy-circuits.git"
+commit = "b0c839cef30c3c25ef41d1ad3000081784766934"
+report = "https://github.com/zksecurity/zkbugs/blob/a0eed744ba1a816acaa2fae597f4e79b4fd01aea/dataset/circom/succinctlabs/telepathy-circuits/trailofbits_incorrect_handling_of_point_doubling_can_allow_signature_forgery/zkbugs_config.json"
+flags = ["--O0", "--r1cs", "--sym", "--wasm"]
+
+[cases.direct]
+target_id = "target-039"
+entrypoint = "local:cases/trailofbits_incorrect_handling_of_point_doubling_can_allow_signature_forgery/circuit.circom"
+include = ["project:."]
+maps = { "../../../node_modules/circomlib/circuits" = "zkbugs:dataset/circom/dependencies/circomlib/circuits" }
+
+[cases.original]
+target_id = "target-040"
+entrypoint = "zkbugs:dataset/codebases/circom/succinctlabs/telepathy-circuits/b0c839cef30c3c25ef41d1ad3000081784766934/circuits/step.circom"
+
+[[cases]]
+name = "trailofbits_prover_can_lock_user_funds_by_including_ill-formed_bigints_in_public_key_commitment"
+repo = "https://github.com/succinctlabs/telepathy-circuits.git"
+commit = "b0c839cef30c3c25ef41d1ad3000081784766934"
+report = "https://github.com/zksecurity/zkbugs/blob/a0eed744ba1a816acaa2fae597f4e79b4fd01aea/dataset/circom/succinctlabs/telepathy-circuits/trailofbits_prover_can_lock_user_funds_by_including_ill-formed_bigints_in_public_key_commitment/README.md"
+compiler = "2.1.9"
+flags = ["--O0", "--r1cs", "--wasm", "--sym"]
+license = "No Telepathy root license found at pinned commit; circomlib@2.0.5 GPL-3.0"
+
+[cases.direct]
+target_id = "target-041"
+entrypoint = "local:cases/trailofbits_prover_can_lock_user_funds_by_including_ill-formed_bigints_in_public_key_commitment/sources/direct.circom"
+include = ["project:."]
+
+[cases.direct.maps]
+"circuits" = "zkbugs:dataset/circom/dependencies/circomlib/circuits"
+"../../../node_modules/circomlib/circuits" = "zkbugs:dataset/circom/dependencies/circomlib/circuits"
+
+[cases.original]
+target_id = "target-042"
+entrypoint = "zkbugs:dataset/codebases/circom/succinctlabs/telepathy-circuits/b0c839cef30c3c25ef41d1ad3000081784766934/circuits/step.circom"
+
+[[cases]]
+name = "veridise_arrayxor_is_under_constrained"
+repo = "https://github.com/succinctlabs/telepathy-circuits.git"
+commit = "9c84fb0f38531718296d9b611f8bd6107f61a9b8"
+report = "https://github.com/zksecurity/zkbugs/blob/a0eed744ba1a816acaa2fae597f4e79b4fd01aea/reports/documents/veridise-telepathy.pdf"
+flags = ["--r1cs", "--wasm", "--sym"]
+license = "No license declaration found at pinned Telepathy commit"
+
+[cases.direct]
+target_id = "target-043"
+entrypoint = "local:cases/veridise_arrayxor_is_under_constrained/direct.circom"
+include = ["project:."]
+
+[cases.direct.maps]
+"circuits" = "zkbugs:dataset/circom/dependencies/circomlib/circuits"
+"." = "project:circuits"
+"../../../node_modules/circomlib/circuits" = "zkbugs:dataset/circom/dependencies/circomlib/circuits"
+
+[cases.original]
+target_id = "target-044"
+entrypoint = "zkbugs:dataset/codebases/circom/succinctlabs/telepathy-circuits/9c84fb0f38531718296d9b611f8bd6107f61a9b8/circuits/step.circom"
+
+[[cases]]
+name = "veridise_zero_padding_for_sha256_in_ExpandMessageXMD_is_vulnerable_to_an_overflow"
+repo = "https://github.com/succinctlabs/telepathy-circuits.git"
+commit = "9c84fb0f38531718296d9b611f8bd6107f61a9b8"
+report = "https://github.com/zksecurity/zkbugs/blob/a0eed744ba1a816acaa2fae597f4e79b4fd01aea/reports/documents/veridise-telepathy.pdf"
+flags = ["--O0", "--r1cs", "--wasm", "--sym"]
+license = "No license declaration found at pinned Telepathy commit"
+
+[cases.direct]
+target_id = "target-045"
+entrypoint = "local:cases/veridise_zero_padding_for_sha256_in_ExpandMessageXMD_is_vulnerable_to_an_overflow/sources/case.circom"
+include = ["project:."]
+
+[cases.direct.maps]
+"node_modules/circomlib/circuits" = "zkbugs:dataset/circom/dependencies/circomlib/circuits"
+"source/circuits" = "project:circuits"
+"../../../node_modules/circomlib/circuits" = "zkbugs:dataset/circom/dependencies/circomlib/circuits"
+
+[cases.original]
+target_id = "target-046"
+entrypoint = "zkbugs:dataset/codebases/circom/succinctlabs/telepathy-circuits/9c84fb0f38531718296d9b611f8bd6107f61a9b8/circuits/step.circom"
+
+[[cases]]
+name = "veridise_incorrect_initialization_in_membership_circuits"
+repo = "https://github.com/tangle-network/protocol-solidity.git"
+commit = "848d073bb17f0aaffc6d39f594cc59efedeaec89"
+report = "https://github.com/zksecurity/zkbugs/blob/a0eed744ba1a816acaa2fae597f4e79b4fd01aea/dataset/circom/tangle-network/protocol-solidity/veridise_incorrect_initialization_in_membership_circuits/zkbugs_config.json"
+flags = ["--r1cs", "--sym"]
+license = "MIT OR Apache-2.0; circomlib dependency pinned separately"
+
+[cases.direct]
+target_id = "target-047"
+entrypoint = "local:cases/veridise_incorrect_initialization_in_membership_circuits/sources/case.circom"
+include = ["project:."]
+
+[cases.direct.maps]
+"membership.circom" = "project:circuits/set/membership.circom"
+"../../node_modules/circomlib/circuits" = "zkbugs:dataset/circom/dependencies/circomlib/circuits"
+
+[cases.original]
+target_id = "target-048"
+entrypoint = "zkbugs:dataset/codebases/circom/tangle-network/protocol-solidity/848d073bb17f0aaffc6d39f594cc59efedeaec89/circuits/test/poseidon_vanchor_2_2.circom"
+
+[[cases]]
+name = "matterlabs_emailauth_fails_with_overlapping_invitation_code_regex"
+repo = "https://github.com/zkemail/ether-email-auth.git"
+commit = "8a62db1e676aedbb20a403be95fffebef12b97e4"
+report = "https://github.com/zksecurity/zkbugs/blob/a0eed744ba1a816acaa2fae597f4e79b4fd01aea/reports/documents/matterlabs-zkemail.pdf"
+flags = ["--r1cs", "--wasm", "--sym"]
+license = "Affected EmailAuth source MIT; historical circomlib npm manifest GPL-3.0; historical @zk-email/zk-regex-circom npm manifest MIT; standard full license texts are packaged separately from authenticated package declarations."
+
+[cases.direct]
+target_id = "target-049"
+entrypoint = "project:packages/circuits/tests/circuits/test_invitation_code_with_prefix_regex.circom"
+
+[cases.direct.maps]
+"@zk-email/zk-regex-circom" = "zkbugs:dataset/codebases/circom/Moonsong-Labs/zksync-social-login-circuit/27cda6e74492fbad4aa3ca37ff5084ed391b534b/node_modules/@zk-email/zk-regex-circom"
+"circomlib/circuits" = "zkbugs:dataset/circom/dependencies/circomlib/circuits"
+
+[cases.original]
+target_id = "target-050"
+entrypoint = "zkbugs:dataset/codebases/circom/zkemail/ether-email-auth/8a62db1e676aedbb20a403be95fffebef12b97e4/packages/circuits/src/email_auth.circom"
+
+[cases.original.maps]
+"circomlib/circuits" = "zkbugs:dataset/circom/dependencies/circomlib/circuits"
+"@zk-email/circuits" = "zkbugs:dataset/codebases/circom/Moonsong-Labs/zksync-social-login-circuit/27cda6e74492fbad4aa3ca37ff5084ed391b534b/node_modules/@zk-email/circuits"
+"@zk-email/zk-regex-circom" = "zkbugs:dataset/codebases/circom/Moonsong-Labs/zksync-social-login-circuit/27cda6e74492fbad4aa3ca37ff5084ed391b534b/node_modules/@zk-email/zk-regex-circom"
+
+[[cases]]
+name = "matterlabs_underconstrained_fpmul_circuit"
+repo = "https://github.com/zkemail/zk-email-verify.git"
+commit = "fc9949763858ca363a73a2764d9c1d26ef227478"
+report = "https://docs.zk.email/files/matterlabs-zkemail-audit-report.pdf"
+flags = ["--r1cs", "--wasm", "--sym"]
+license = "zk-email-verify MIT; circomlib@2.0.5 GPL-3.0"
+
+[cases.direct]
+target_id = "target-051"
+entrypoint = "local:cases/matterlabs_underconstrained_fpmul_circuit/direct.circom"
+include = ["project:."]
+maps = { "./lib" = "openpassport:lib", "circomlib/circuits" = "zkbugs:dataset/circom/dependencies/circomlib/circuits" }
+
+[cases.original]
+target_id = "target-052"
+entrypoint = "zkbugs:dataset/codebases/circom/zkemail/zk-email-verify/fc9949763858ca363a73a2764d9c1d26ef227478/packages/circuits/tests/test-circuits/rsa-test.circom"
+maps = { "circomlib/circuits" = "zkbugs:dataset/circom/dependencies/circomlib/circuits" }
+
+[[cases]]
+name = "matterlabs_email_spoofing_via_manipulated_from_header"
+repo = "https://github.com/zkemail/zk-regex.git"
+commit = "531575345558ba938675d725bd54df45c866ef74"
+report = "https://docs.zk.email/files/matterlabs-zkemail-audit-report.pdf"
+flags = ["--r1cs", "--wasm", "--sym"]
+license = "Consumer root MIT; @zk-email/zk-regex-circom@2.1.1 declares MIT and has a GPL-3.0 notice; circomlib@2.0.5 GPL-3.0"
+
+[cases.direct]
+target_id = "target-053"
+entrypoint = "zkbugs:dataset/codebases/circom/zkemail/zk-regex/531575345558ba938675d725bd54df45c866ef74/packages/circom/tests/circuits/test_from_addr_regex.circom"
+include = ["zkbugs:dataset/codebases/circom/zkemail/zk-regex/531575345558ba938675d725bd54df45c866ef74"]
+
+[cases.direct.maps]
+"@zk-email/zk-regex-circom" = "zkbugs:dataset/codebases/circom/Moonsong-Labs/zksync-social-login-circuit/27cda6e74492fbad4aa3ca37ff5084ed391b534b/node_modules/@zk-email/zk-regex-circom"
+"circomlib/circuits" = "zkbugs:dataset/circom/dependencies/circomlib/circuits"
+
+[cases.original]
+target_id = "target-054"
+entrypoint = "zkbugs:dataset/codebases/circom/zkemail/zk-regex/531575345558ba938675d725bd54df45c866ef74/packages/circom/tests/circuits/test_from_addr_regex.circom"
+
+[cases.original.maps]
+"@zk-email/zk-regex-circom" = "zkbugs:dataset/codebases/circom/Moonsong-Labs/zksync-social-login-circuit/27cda6e74492fbad4aa3ca37ff5084ed391b534b/node_modules/@zk-email/zk-regex-circom"
+"circomlib/circuits" = "zkbugs:dataset/circom/dependencies/circomlib/circuits"
+
+[[cases]]
+name = "matterlabs_fromaddrregex_allows_email_address_spoofing"
+repo = "https://github.com/zkemail/zk-regex.git"
+commit = "531575345558ba938675d725bd54df45c866ef74"
+report = "https://docs.zk.email/files/matterlabs-zkemail-audit-report.pdf"
+flags = ["--r1cs", "--wasm", "--sym"]
+license = "Consumer root MIT; @zk-email/zk-regex-circom@2.1.1 declares MIT and has a GPL-3.0 notice; circomlib@2.0.5 GPL-3.0"
+
+[cases.direct]
+target_id = "target-055"
+entrypoint = "zkbugs:dataset/codebases/circom/zkemail/zk-regex/531575345558ba938675d725bd54df45c866ef74/packages/circom/tests/circuits/test_from_addr_regex.circom"
+include = ["zkbugs:dataset/codebases/circom/zkemail/zk-regex/531575345558ba938675d725bd54df45c866ef74"]
+
+[cases.direct.maps]
+"@zk-email/zk-regex-circom" = "zkbugs:dataset/codebases/circom/Moonsong-Labs/zksync-social-login-circuit/27cda6e74492fbad4aa3ca37ff5084ed391b534b/node_modules/@zk-email/zk-regex-circom"
+"circomlib/circuits" = "zkbugs:dataset/circom/dependencies/circomlib/circuits"
+
+[cases.original]
+target_id = "target-056"
+entrypoint = "zkbugs:dataset/codebases/circom/zkemail/zk-regex/531575345558ba938675d725bd54df45c866ef74/packages/circom/tests/circuits/test_from_addr_regex.circom"
+
+[cases.original.maps]
+"@zk-email/zk-regex-circom" = "zkbugs:dataset/codebases/circom/Moonsong-Labs/zksync-social-login-circuit/27cda6e74492fbad4aa3ca37ff5084ed391b534b/node_modules/@zk-email/zk-regex-circom"
+"circomlib/circuits" = "zkbugs:dataset/circom/dependencies/circomlib/circuits"
+
+[[cases]]
+name = "leastauthority_Circuit_Does_Not_Check_the_ERC_20_Sum_Correctly_"
+repo = "https://github.com/zkopru-network/zkopru.git"
+commit = "4236fc8a5cbf73b7f3860d87a1a447eea8d7abd4"
+report = "https://leastauthority.com/static/publications/LeastAuthority_Ethereum_Foundation_Zkopru_zk-SNARK_Circuits_Smart_Contracts_Final_Audit_Report.pdf"
+compiler = "0.5.28"
+flags = ["-r", "-s"]
+license = "Zkopru GPL-3.0; circomlib@0.2.4 GPL-3.0"
+
+[cases.direct]
+target_id = "target-057"
+entrypoint = "zkbugs:dataset/circom/zkopru-network/zkopru/leastauthority_Circuit_Does_Not_Check_the_ERC_20_Sum_Correctly_/circuit.circom"
+include = ["zkbugs:dataset/codebases/circom/zkopru-network/zkopru/4236fc8a5cbf73b7f3860d87a1a447eea8d7abd4"]
+
+[cases.original]
+target_id = "target-058"
+entrypoint = "project:packages/circuits/impls/zk_transaction_1_1.circom"
+maps = { "../node_modules/circomlib/circuits" = "circomlib024:circuits" }
+
+[[cases]]
+name = "leastauthority_previously_correct_ownership_proof_disabled_via_code_changes"
+repo = "https://github.com/zkopru-network/zkopru.git"
+commit = "4236fc8a5cbf73b7f3860d87a1a447eea8d7abd4"
+report = "https://leastauthority.com/static/publications/LeastAuthority_Ethereum_Foundation_Zkopru_zk-SNARK_Circuits_Smart_Contracts_Final_Audit_Report.pdf"
+compiler = "0.5.28"
+flags = ["-r", "-s"]
+license = "Zkopru GPL-3.0; circomlib@0.2.4 package metadata GPL-3.0. The package archive omits license text; the standard GPL-3.0 text is included from a pinned SPDX source alongside the authenticated package declaration."
+
+[cases.direct]
+target_id = "target-059"
+entrypoint = "zkbugs:dataset/circom/zkopru-network/zkopru/leastauthority_previously_correct_ownership_proof_disabled_via_code_changes/circuit.circom"
+include = ["zkbugs:dataset/codebases/circom/tag/audit-v1/4236fc8a5cbf73b7f3860d87a1a447eea8d7abd4"]
+maps = { "../node_modules/circomlib/circuits" = "circomlib024:circuits" }
+
+[cases.original]
+target_id = "target-060"
+entrypoint = "project:packages/circuits/tester/ownership_proof.test.circom"
+maps = { "../node_modules/circomlib/circuits" = "circomlib024:circuits" }
+
+[[cases]]
+name = "oxor-C-01-isnum2bits-witness-malleability"
+repo = "https://github.com/ProofOfInnocence/privacy-pools-v1.git"
+commit = "e221f0b88e52fb5c214726e765997ef4067793a9"
+report = "https://oxor-io.github.io/public_audits/Privacy%20Pools/Privacy%20Pools%20v1%20Audit%20Report.pdf"
+flags = ["--r1cs", "--sym"]
+license = "membership-proof declares MIT without LICENSE text; vendored circomlib files contain GPL-3.0-or-later headers"
+
+[cases.direct]
+target_id = "target-061"
+entrypoint = "local:cases/oxor-C-01-isnum2bits-witness-malleability/sources/case.circom"
+include = ["project:."]
+maps = { "proofOfInnocence-no-main.circom" = "project:membership-proof/circuits/proofOfInnocence.circom" }
+strip_main = ["proofOfInnocence-no-main.circom"]
+
+[cases.original]
+target_id = "target-062"
+entrypoint = "project:membership-proof/circuits/proofOfInnocence.circom"
+
+[[cases]]
+name = "oxor-M-01-deposit-threshold-mismatch"
+repo = "https://github.com/ProofOfInnocence/privacy-pools-v1.git"
+commit = "e221f0b88e52fb5c214726e765997ef4067793a9"
+report = "https://oxor-io.github.io/public_audits/Privacy%20Pools/Privacy%20Pools%20v1%20Audit%20Report.pdf"
+flags = ["--r1cs", "--wasm", "--sym"]
+license = "membership-proof declares MIT without LICENSE text; vendored circomlib files contain GPL-3.0-or-later headers"
+
+[cases.direct]
+target_id = "target-063"
+entrypoint = "local:cases/oxor-M-01-deposit-threshold-mismatch/direct.circom"
+include = ["project:."]
+maps = { "proofOfInnocence-no-main.circom" = "project:membership-proof/circuits/proofOfInnocence.circom" }
+strip_main = ["proofOfInnocence-no-main.circom"]
+
+[cases.original]
+target_id = "target-064"
+entrypoint = "project:membership-proof/circuits/proofOfInnocence.circom"
+
+[[cases]]
+name = "zellic-dkim-nine-digit-timestamp"
+repo = "https://github.com/zkemail/ether-email-auth.git"
+commit = "b5694a9e0e49d07a862232f665dc4d0886c5a15f"
+report = "https://zk.email/blog-media/zkemail-audit/zellic-audit-report.pdf"
+flags = ["--r1cs", "--wasm", "--sym"]
+license = "ether-email-auth MIT; @zk-email/circuits@6.1.5 MIT; circomlib@2.0.5 GPL-3.0"
+
+[cases.direct]
+target_id = "target-065"
+entrypoint = "local:cases/zellic-dkim-nine-digit-timestamp/direct.circom"
+include = ["project:."]
+
+[cases.direct.maps]
+"digit2int.circom" = "project:packages/circuits/src/utils/digit2int.circom"
+"circomlib/circuits" = "zkbugs:dataset/circom/dependencies/circomlib/circuits"
+"@zk-email/circuits" = "zkbugs:dataset/codebases/circom/Moonsong-Labs/zksync-social-login-circuit/27cda6e74492fbad4aa3ca37ff5084ed391b534b/node_modules/@zk-email/circuits"
+
+[cases.original]
+target_id = "target-066"
+entrypoint = "project:packages/circuits/src/email_auth.circom"
+
+[cases.original.maps]
+"circomlib/circuits" = "zkbugs:dataset/circom/dependencies/circomlib/circuits"
+"@zk-email/circuits" = "zkbugs:dataset/codebases/circom/Moonsong-Labs/zksync-social-login-circuit/27cda6e74492fbad4aa3ca37ff5084ed391b534b/node_modules/@zk-email/circuits"
+"@zk-email/zk-regex-circom" = "zkbugs:dataset/codebases/circom/Moonsong-Labs/zksync-social-login-circuit/27cda6e74492fbad4aa3ca37ff5084ed391b534b/node_modules/@zk-email/zk-regex-circom"
+
+[[cases]]
+name = "least-authority-issue-d-quadratic-residue-zero"
+repo = "https://github.com/TaceoLabs/oprf-service.git"
+commit = "2d5ff3589b497ede496dc1bc9acc259dd3397d50"
+report = "https://leastauthority.com/wp-content/uploads/2026/03/Least-Authority-TACEO-OPRF-Circom-Circuits-Combined-Final-Audit-Report.pdf"
+compiler = "2.2.2"
+flags = ["--r1cs", "--wasm", "--sym"]
+license = "Pinned workspace Cargo metadata declares MIT OR Apache-2.0; exact Circom subtree distribution scope and required notices remain under review. No root LICENSE/NOTICE exists in either pinned tree."
+
+[cases.direct]
+target_id = "target-067"
+entrypoint = "local:cases/least-authority-issue-d-quadratic-residue-zero/direct.circom"
+include = ["project:."]
+
+[cases.direct.maps]
+"quadratic_residue.circom" = "project:circom/quadratic_residue/quadratic_residue.circom"
+"circomlib" = "project:circom/circomlib"
+
+[cases.original]
+target_id = "target-068"
+entrypoint = "project:circom/main/OPRFQueryProof.circom"
+include = ["project:circom"]
+
+[[cases]]
+name = "least-authority-issue-c-babyjubjub-two-torsion"
+repo = "https://github.com/TaceoLabs/oprf-service.git"
+commit = "2d5ff3589b497ede496dc1bc9acc259dd3397d50"
+report = "https://leastauthority.com/wp-content/uploads/2026/03/Least-Authority-TACEO-OPRF-Circom-Circuits-Combined-Final-Audit-Report.pdf"
+compiler = "2.2.2"
+flags = ["--r1cs", "--sym"]
+license = "Workspace declares MIT OR Apache-2.0; no root LICENSE or NOTICE at pinned commit"
+
+[cases.direct]
+target_id = "target-069"
+entrypoint = "local:cases/least-authority-issue-c-babyjubjub-two-torsion/direct.circom"
+include = ["project:."]
+
+[cases.direct.maps]
+"correct_sub_group.circom" = "project:circom/babyjubjub/correct_sub_group.circom"
+"circomlib" = "project:circom/circomlib"
+
+[cases.original]
+target_id = "target-070"
+entrypoint = "project:circom/main/OPRFNullifierProof.circom"
+include = ["project:circom"]
+
+[[cases]]
+name = "hexens-ETRP-16-missing-curve-validation"
+repo = "https://github.com/ava-labs/EncryptedERC.git"
+commit = "4fd2ac405f3cb380421133ca21afece73dfdeb2e"
+report = "https://hexens.io/audit-reports/avacloud-circuits-apr-2025"
+compiler = "2.1.9"
+flags = ["--r1cs", "--sym", "--wasm"]
+license = "Ava Labs Ecosystem License 1.1; Circomlib closure GPL-3.0-or-later"
+
+[cases.direct]
+target_id = "target-071"
+entrypoint = "local:cases/hexens-ETRP-16-missing-curve-validation/sources/direct.circom"
+include = ["project:."]
+maps = { "circomlib" = "project:circom/circomlib" }
+
+[cases.original]
+target_id = "target-072"
+entrypoint = "project:circom/registration.circom"
+
+[[cases]]
+name = "sealed-swap-zero-secret"
+repo = "https://github.com/gloamtrade/gloam.git"
+commit = "1f833e703188fa357dfd40c6c1976b816760567d"
+report = "https://github.com/gloamtrade/gloam/blob/main/contracts/audit/REMEDIATION.md"
+flags = ["--r1cs", "--wasm", "--sym"]
+license = "Affected circuits package marked private; no root LICENSE at pinned commit"
+
+[cases.direct]
+target_id = "target-073"
+entrypoint = "local:cases/sealed-swap-zero-secret/sources/direct.circom"
+include = ["project:."]
+maps = { "circomlib/circuits" = "zkbugs:dataset/circom/dependencies/circomlib/circuits" }
+strip_main = ["contracts/circuits/sealedSwap/sealedSwap.circom"]
+
+[cases.original]
+target_id = "target-074"
+entrypoint = "project:contracts/circuits/sealedSwap/sealedSwap.circom"
+maps = { "circomlib/circuits" = "zkbugs:dataset/circom/dependencies/circomlib/circuits" }
+
+[[cases]]
+name = "sealed-swap-rate-floor-range"
+repo = "https://github.com/gloamtrade/gloam.git"
+commit = "1f833e703188fa357dfd40c6c1976b816760567d"
+report = "https://github.com/gloamtrade/gloam/blob/main/contracts/audit/REMEDIATION.md"
+flags = ["--r1cs", "--wasm", "--sym"]
+license = "Affected circuits package marked private; no root LICENSE at pinned commit"
+
+[cases.direct]
+target_id = "target-075"
+entrypoint = "local:cases/sealed-swap-rate-floor-range/sources/direct.circom"
+include = ["project:."]
+maps = { "circomlib/circuits" = "zkbugs:dataset/circom/dependencies/circomlib/circuits" }
+strip_main = ["contracts/circuits/sealedSwap/sealedSwap.circom"]
+
+[cases.original]
+target_id = "target-076"
+entrypoint = "project:contracts/circuits/sealedSwap/sealedSwap.circom"
+maps = { "circomlib/circuits" = "zkbugs:dataset/circom/dependencies/circomlib/circuits" }
+
+[[cases]]
+name = "non-membership-adjacency"
+repo = "https://github.com/ZKELLA-org/zkella.git"
+commit = "b1c0e02a1d230ae1ecedb6b07fb083cfd71a84c1"
+report = "https://github.com/ZKELLA-org/zkella/blob/1eb2df129ec13dbd9f86bd80d538b2bd4becdb8d/docs/SECURITY_AUDIT_TRANCHE1.md"
+flags = ["--r1cs", "--wasm", "--sym", "--O2"]
+license = "ZKELLA Apache-2.0; circomlib@2.0.5 GPL-3.0"
+
+[cases.direct]
+target_id = "target-077"
+entrypoint = "local:cases/non-membership-adjacency/sources/direct.circom"
+include = ["project:."]
+maps = { "../../node_modules/circomlib/circuits" = "zkbugs:dataset/circom/dependencies/circomlib/circuits" }
+strip_main = ["circuits/compliance/non_membership.circom"]
+
+[cases.original]
+target_id = "target-078"
+entrypoint = "project:circuits/compliance/non_membership.circom"
+maps = { "../../node_modules/circomlib/circuits" = "zkbugs:dataset/circom/dependencies/circomlib/circuits" }
+
+[[cases]]
+name = "note-owner-nullifier-binding"
+repo = "https://github.com/ZKELLA-org/zkella.git"
+commit = "2a6b2ceba524b6bfa7abc04ac91b9c9f1b1403eb"
+report = "https://github.com/ZKELLA-org/zkella/commit/bd731d46443620abb2c2bfba529c7262308558b7"
+flags = ["--r1cs", "--wasm", "--sym", "--O2"]
+license = "ZKELLA Apache-2.0; circomlib@2.0.5 GPL-3.0"
+
+[cases.direct]
+target_id = "target-079"
+entrypoint = "local:cases/note-owner-nullifier-binding/sources/direct.circom"
+include = ["project:."]
+maps = { "../../node_modules/circomlib/circuits" = "zkbugs:dataset/circom/dependencies/circomlib/circuits" }
+strip_main = ["circuits/unshield/unshield.circom"]
+
+[cases.original]
+target_id = "target-080"
+entrypoint = "project:circuits/unshield/unshield.circom"
+maps = { "../../node_modules/circomlib/circuits" = "zkbugs:dataset/circom/dependencies/circomlib/circuits" }
+
+[[cases]]
+name = "AC-03-byte-selector-out-of-range"
+repo = "https://github.com/punkadillo/anoncitizen.git"
+commit = "e83f04016133d336b4691cb08f7c55372ce84adf"
+report = "https://github.com/punkadillo/anoncitizen/blob/e83f04016133d336b4691cb08f7c55372ce84adf/SECURITY_AUDIT.md"
+flags = ["--r1cs", "--wasm", "--sym", "--O2"]
+license = "No repository license declaration found at pinned commit"
+
+[cases.direct]
+target_id = "target-081"
+entrypoint = "local:cases/AC-03-byte-selector-out-of-range/sources/case.circom"
+include = ["project:."]
+
+[cases.direct.maps]
+"field_extractor.circom" = "project:packages/circuits/lib/field_extractor.circom"
+"circomlib/circuits" = "zkbugs:dataset/circom/dependencies/circomlib/circuits"
+
+[cases.original]
+target_id = "target-082"
+entrypoint = "local:cases/AC-03-byte-selector-out-of-range/sources/case.circom"
+
+[cases.original.maps]
+"field_extractor.circom" = "project:packages/circuits/lib/field_extractor.circom"
+"circomlib/circuits" = "zkbugs:dataset/circom/dependencies/circomlib/circuits"
+
+[[cases]]
+name = "AC-02-photo-hasher-length"
+repo = "https://github.com/punkadillo/anoncitizen.git"
+commit = "e83f04016133d336b4691cb08f7c55372ce84adf"
+report = "https://github.com/punkadillo/anoncitizen/blob/e83f04016133d336b4691cb08f7c55372ce84adf/SECURITY_AUDIT.md"
+flags = ["--O0", "--r1cs", "--sym", "--wasm"]
+license = "No repository license declaration found; vendored circomlib declares GPL-3.0"
+
+[cases.direct]
+target_id = "target-083"
+entrypoint = "local:cases/AC-02-photo-hasher-length/sources/case.circom"
+include = ["project:."]
+
+[cases.direct.maps]
+"nullifier.circom" = "project:packages/circuits/lib/nullifier.circom"
+"circomlib/circuits" = "zkbugs:dataset/circom/dependencies/circomlib/circuits"
+
+[cases.original]
+target_id = "target-084"
+entrypoint = "local:cases/AC-02-photo-hasher-length/sources/case.circom"
+
+[cases.original.maps]
+"nullifier.circom" = "project:packages/circuits/lib/nullifier.circom"
+"circomlib/circuits" = "zkbugs:dataset/circom/dependencies/circomlib/circuits"
+
+[[cases]]
+name = "SignFp-nonunique-sign"
+repo = "https://github.com/0xPolygonHermez/stark-recurser.git"
+commit = "819a77170236a53d135334e651e4b2f9120aab82"
+report = "https://github.com/0xPolygonHermez/stark-recurser/issues/11"
+compiler = "2.2.2"
+prime = "goldilocks"
+flags = ["--prime", "goldilocks", "--r1cs", "--wasm", "--sym"]
+license = "No license declaration found at pinned commit"
+
+[cases.direct]
+target_id = "target-085"
+entrypoint = "local:cases/SignFp-nonunique-sign/sources/case.circom"
+maps = { "source/fp.circom" = "project:src/pil2circom/circuits.gl/fp.circom" }
+
+[cases.original]
+unavailable = "The target-specific ZisK AIROUT/PilOut and generated verifier circuit are unavailable."
+
+[[cases]]
+name = "assert-only-address-equality"
+repo = "https://github.com/nikoumba/zk_whitelist.git"
+commit = "01c84e4dbb3d82b4c18e0a1c9579e95f4ec94c51"
+report = "https://github.com/nikoumba/zk_whitelist/issues/53"
+license = "No LICENSE, NOTICE, or package license declaration found at pinned commit"
+
+[cases.direct]
+target_id = "target-086"
+entrypoint = "local:cases/assert-only-address-equality/sources/direct.circom"
+include = ["project:."]
+maps = { "circuit.circom" = "project:templates/circuit.circom" }
+strip_main = ["circuit.circom"]
+
+[cases.original]
+target_id = "target-087"
+entrypoint = "project:templates/circuit.circom"
+
+[[cases]]
+name = "Coda-LessThanPower-output-binding"
+repo = "https://github.com/Electron-Labs/ed25519-circom.git"
+commit = "e974f8401ea3871aff8410f8e599f830c87a55a6"
+report = "https://eprint.iacr.org/2023/547"
+compiler = "2.0.5"
+flags = ["--O0", "--r1cs", "--wasm", "--sym"]
+license = "No upstream license declaration found; circomlib@2.0.5 LGPL-3.0"
+
+[cases.direct]
+target_id = "target-088"
+entrypoint = "local:cases/Coda-LessThanPower-output-binding/sources/case.circom"
+include = ["project:."]
+
+[cases.direct.maps]
+"lt.circom" = "project:circuits/lt.circom"
+"../node_modules/circomlib/circuits" = "zkbugs:dataset/circom/dependencies/circomlib/circuits"
+
+[cases.original]
+target_id = "target-089"
+entrypoint = "rainbow-bridge-verifier-circom-001efac3:circuits/verify50_256.circom"
+
+[cases.original.maps]
+"../ed25519-circom/circuits" = "ed25519:circuits"
+"../node_modules/circomlib/circuits" = "zkbugs:dataset/circom/dependencies/circomlib/circuits"
+"../node_modules/@electron-labs/sha512/circuits" = "electronsha512:circuits"
+"../ed25519-circom/node_modules/circomlib/circuits" = "zkbugs:dataset/circom/dependencies/circomlib/circuits"
+
+[[cases]]
+name = "issue-7-association-comparator-range"
+repo = "https://github.com/EkuboProtocol/privacy-pools.git"
+commit = "fdaadcf673dfde5e22b173f4ab0a0bd071407682"
+report = "https://github.com/EkuboProtocol/privacy-pools/issues/7"
+compiler = "2.2.2"
+license = "Ekubo MIT; bundled circomlib files match circomlib@2.0.5 LGPL-3.0"
+
+[cases.direct]
+target_id = "target-090"
+entrypoint = "local:cases/issue-7-association-comparator-range/direct.circom"
+include = ["project:."]
+maps = { "association.circom" = "project:circuits/association.circom" }
+
+[cases.original]
+target_id = "target-091"
+entrypoint = "project:circuits/pool.circom"
