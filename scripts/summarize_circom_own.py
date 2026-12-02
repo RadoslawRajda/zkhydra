@@ -50,6 +50,10 @@ def main() -> None:
     if len(own) != 16:
         raise SystemExit(f"Expected 16 own cases, found {len(own)}")
     summary = load_json(args.run / "summary.json")
+    manifest_sha256 = sha256(args.manifest)
+    recorded_manifest_sha256 = summary.get("run", {}).get("manifest_sha256")
+    if not recorded_manifest_sha256 or recorded_manifest_sha256 != manifest_sha256:
+        raise SystemExit("Own direct run manifest hash is missing or differs")
     expected_names = {case["name"] for case in own}
     observed_targets = summary.get("targets", [])
     observed_names = [target.get("case") for target in observed_targets]
@@ -200,6 +204,7 @@ def main() -> None:
         "runtime_circom": summary.get("runtime_circom"),
         "outcomes": dict(sorted(counts.items())),
         "historical_artifacts": dict(sorted(artifact_comparisons.items())),
+        "run": summary.get("run", {}),
         "summary": str(args.run / "summary.json"),
     }
     (out / "summary.json").write_text(json.dumps(report, indent=2) + "\n")

@@ -181,7 +181,9 @@ afterward.
 After that run, account for all 96 tool cells with
 `python3 scripts/summarize_circom_own.py --run output/circom-security-own-direct-<RUN_ID> --historical output/circom-security-direct`.
 The script requires all 16 cases and six tool records per case. Its JSON
-retains findings, the observed Circom runtime, and per-target artifact hashes.
+also requires the manifest hash recorded during the run to match the supplied
+manifest. It retains findings, the image and run settings, the observed Circom
+runtime, and per-target artifact hashes.
 Historical artifact equality is reported only when both compilation profiles
 are recorded and match; missing or changed profiles stay unresolved. The
 CSV is a compact index into the raw logs.

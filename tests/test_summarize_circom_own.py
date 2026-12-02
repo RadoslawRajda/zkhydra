@@ -1,6 +1,7 @@
 """The 16-case report must not turn a partial benchmark into 96 results."""
 
 import json
+import hashlib
 import io
 import tempfile
 import unittest
@@ -54,6 +55,12 @@ entrypoint = "local:cases/{name}/direct.circom"
             summary = {
                 "mode": "direct", "processed": 16, "errors": 0,
                 "runtime_circom": "circom compiler 2.2.3", "targets": targets,
+                "run": {
+                    "manifest_sha256": hashlib.sha256(manifest.read_bytes()).hexdigest(),
+                    "image_id": "sha256:test-image",
+                    "jobs": 2,
+                    "timeout_seconds": 600,
+                },
             }
             summary_path = run / "summary.json"
             summary_path.write_text(json.dumps({**summary, "processed": 15}))
@@ -85,6 +92,7 @@ entrypoint = "local:cases/{name}/direct.circom"
             report = json.loads((run / "own_analysis/summary.json").read_text())
             self.assertEqual(report["historical_artifacts"]["identical"], 1)
             self.assertEqual(report["historical_artifacts"]["artifact_missing"], 15)
+            self.assertEqual(report["run"]["image_id"], "sha256:test-image")
 
             old_summary = json.loads((historical / "summary.json").read_text())
             old_summary["targets"][0]["compiler"]["version"] = "2.2.3"
@@ -95,6 +103,10 @@ entrypoint = "local:cases/{name}/direct.circom"
             first = [row for row in cells if row["case"] == names[0]]
             self.assertTrue(all(row["artifact_equal"] is None for row in first))
             self.assertTrue(all(row["artifact_comparison"] == "compiler_profile_differs" for row in first))
+
+            manifest.write_text(manifest.read_text() + "\n# changed after run\n")
+            with patch("sys.argv", argv), self.assertRaisesRegex(SystemExit, "manifest hash"):
+                main()
 
 
 if __name__ == "__main__":
