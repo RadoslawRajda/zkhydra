@@ -73,6 +73,7 @@ class Input:
     mode: str = "analyze"  # "analyze" | "direct" | "original"
     target: Optional[str] = None
     bug_dir: Optional[str] = None
+    prime: str = "bn128"
     r1cs_file: Optional[str] = None
     sym_file: Optional[str] = None
 
@@ -111,6 +112,7 @@ class ToolOutput:
     raw_output_file: Optional[str] = None  # Path to raw output file
     parsed_output_file: Optional[str] = None  # Path to parsed output file
     results_file: Optional[str] = None  # Path to results file
+    command: Optional[List[str]] = None  # Exact subprocess argv, when applicable
 
     def to_dict(self) -> dict:
         """Convert ToolOutput to dictionary for JSON serialization."""
@@ -124,6 +126,7 @@ class ToolOutput:
             "raw_output_file": self.raw_output_file,
             "parsed_output_file": self.parsed_output_file,
             "results_file": self.results_file,
+            "command": self.command,
         }
 
     @classmethod
@@ -139,6 +142,7 @@ class ToolOutput:
             raw_output_file=data.get("raw_output_file"),
             parsed_output_file=data.get("parsed_output_file"),
             results_file=data.get("results_file"),
+            command=data.get("command"),
         )
 
 
@@ -320,6 +324,7 @@ class AbstractTool(ABC):
             msg=tool_output.msg,
             execution_time=execution_time,
             raw_output_file=str(raw_output_file),
+            command=tool_output.command,
         )
         tool_output_file = raw_output_file.parent / "tool_output.json"
         with open(tool_output_file, "w", encoding="utf-8") as f:
@@ -582,6 +587,7 @@ class AbstractTool(ABC):
                 stderr=stderr,
                 return_code=result.returncode,
                 msg=msg,
+                command=cmd,
             )
 
         except subprocess.TimeoutExpired as e:
@@ -601,6 +607,7 @@ class AbstractTool(ABC):
                 stderr=stderr,
                 return_code=-1,
                 msg=msg,
+                command=cmd,
             )
 
         except subprocess.CalledProcessError as e:
@@ -620,6 +627,7 @@ class AbstractTool(ABC):
                     stderr=stderr,
                     return_code=e.returncode,
                     msg=f"stdout:\n{stdout}\nstderr:\n{stderr}",
+                    command=cmd,
                 )
 
             msg = f"stdout:\n{stdout}\nstderr:\n{stderr}"
@@ -630,6 +638,7 @@ class AbstractTool(ABC):
                 stderr=stderr,
                 return_code=e.returncode,
                 msg=msg,
+                command=cmd,
             )
 
     def check_files_exist(self, *files: Path) -> bool:

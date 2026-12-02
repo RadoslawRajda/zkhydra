@@ -175,6 +175,7 @@ def execute_tools(
 
     for tool_name, tool_instance in tool_registry.items():
         logging.info(f"Running {tool_name}...")
+        start_cwd = Path.cwd()
 
         # Create output directory for this tool
         tool_output_dir = output_dir / tool_name
@@ -182,11 +183,27 @@ def execute_tools(
         raw_output_file = Path(tool_output_dir) / "raw.txt"
 
         # Execute tool - returns ToolOutput object
-        tool_output = tool_instance.execute(
-            input_paths, timeout, raw_output_file
-        )
-
-        results[tool_name] = tool_instance.process_output(tool_output)
+        try:
+            tool_output = tool_instance.execute(
+                input_paths, timeout, raw_output_file
+            )
+            results[tool_name] = tool_instance.process_output(tool_output)
+        except Exception as exc:
+            # A parser or adapter failure must not discard the other tools'
+            # results for this target. Keep the error beside the raw output.
+            logging.exception("%s: tool adapter failed", tool_name)
+            error = f"{type(exc).__name__}: {exc}"
+            with raw_output_file.open("a", encoding="utf-8") as raw:
+                raw.write(f"\n[zkHydra adapter error: {error}]\n")
+            results[tool_name] = ToolResult(
+                status=ToolStatus.FAILED,
+                message=error,
+                execution_time=0.0,
+                error=error,
+                raw_output_file=str(raw_output_file),
+            )
+        finally:
+            os.chdir(start_cwd)
 
     return results
 

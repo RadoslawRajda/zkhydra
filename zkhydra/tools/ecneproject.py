@@ -1,8 +1,11 @@
 import logging
+import shutil
 import sys
+import tempfile
+from contextlib import contextmanager
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Any, Dict, List, Optional, Tuple
+from typing import Any, Dict, Iterator, List, Optional, Tuple
 
 from .base import (
     AbstractTool,
@@ -24,6 +27,47 @@ TOOL_DIR = (
 ECNEPROJECT_TO_STANDARD = {
     "Unsound-Constraint": StandardizedBugCategory.UNDER_CONSTRAINED,
 }
+
+_CSV_SKIPTO_ZERO = (
+    'CSV.File(input_sym; header=["i1", "i2", "i3", "signal"], skipto=0)'
+)
+_CSV_SKIPTO_ONE = _CSV_SKIPTO_ZERO.replace("skipto=0", "skipto=1")
+
+
+@contextmanager
+def _compatible_ecne_project(tool_dir: Path) -> Iterator[Path]:
+    """Use a disposable source overlay for Ecne's obsolete CSV.jl call.
+
+    EcneProject's pinned source passes ``skipto=0`` while current CSV.jl
+    requires a one-based row number.  Keep the submodule pristine and run an
+    otherwise identical temporary Julia project with that single argument
+    corrected.  Once upstream no longer contains the exact old call, use it
+    without an overlay.
+    """
+    solver = tool_dir / "src" / "R1CSConstraintSolver.jl"
+    source = solver.read_text(encoding="utf-8")
+    if _CSV_SKIPTO_ZERO not in source:
+        yield tool_dir
+        return
+
+    with tempfile.TemporaryDirectory(prefix="zkhydra-ecne-") as temporary:
+        overlay = Path(temporary)
+        shutil.copytree(tool_dir / "src", overlay / "src")
+        for filename in (
+            "Project.toml",
+            "Manifest.toml",
+            "Artifacts.toml",
+            "LocalPreferences.toml",
+        ):
+            original = tool_dir / filename
+            if original.is_file():
+                shutil.copy2(original, overlay / filename)
+        patched_solver = overlay / "src" / solver.name
+        patched_solver.write_text(
+            source.replace(_CSV_SKIPTO_ZERO, _CSV_SKIPTO_ONE),
+            encoding="utf-8",
+        )
+        yield overlay
 
 
 @dataclass
@@ -115,24 +159,26 @@ class EcneProject(AbstractTool):
                 )
             cleanup_artifacts = True
 
-        ecne_entry = TOOL_DIR / "src" / "Ecne.jl"
-
         current_dir = Path.cwd()
-        self.change_directory(TOOL_DIR)
-
-        cmd = [
-            "julia",
-            f"--project={TOOL_DIR}",
-            str(ecne_entry),
-            "--r1cs",
-            str(r1cs_file),
-            "--name",
-            "circuit",
-            "--sym",
-            str(sym_file),
-        ]
-        result = self.run_command(cmd, timeout, input_paths.circuit_dir)
-        self.change_directory(current_dir)
+        try:
+            self.change_directory(TOOL_DIR)
+            with _compatible_ecne_project(TOOL_DIR) as ecne_project:
+                cmd = [
+                    "julia",
+                    f"--project={ecne_project}",
+                    str(ecne_project / "src" / "Ecne.jl"),
+                    "--r1cs",
+                    str(r1cs_file),
+                    "--name",
+                    "circuit",
+                    "--sym",
+                    str(sym_file),
+                ]
+                result = self.run_command(
+                    cmd, timeout, input_paths.circuit_dir
+                )
+        finally:
+            self.change_directory(current_dir)
 
         if cleanup_artifacts:
             r1cs_file.unlink(missing_ok=True)

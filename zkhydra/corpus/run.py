@@ -3,8 +3,10 @@
 from __future__ import annotations
 
 import functools
+import hashlib
 import json
 import logging
+import os
 import subprocess
 from pathlib import Path
 
@@ -20,6 +22,7 @@ from zkhydra.corpus.manifest import (
 )
 from zkhydra.corpus.stage import stage_variant
 from zkhydra.tools.base import Input
+from zkhydra.tools.base import ToolStatus
 from zkhydra.utils.logger import setup_logging
 from zkhydra.utils.tools_resolver import resolve_tools
 
@@ -36,6 +39,63 @@ def _compiler_runtime() -> str | None:
     except (OSError, subprocess.TimeoutExpired):
         return None
     return result.stdout.strip() if result.returncode == 0 else None
+
+
+def _runtime_versions() -> dict[str, str | None]:
+    commands = {
+        "circom": ["circom", "--version"],
+        "circomspect": ["circomspect", "--version"],
+        "circom_civer": ["civer_circom", "--version"],
+        "zkfuzz": ["zkfuzz", "--version"],
+        "julia": ["julia", "--version"],
+        "z3": ["z3", "--version"],
+        "cvc5": ["cvc5", "--version"],
+    }
+    versions = {}
+    for name, command in commands.items():
+        try:
+            result = subprocess.run(
+                command, capture_output=True, text=True, check=False, timeout=5
+            )
+            version = (result.stdout or result.stderr).strip().splitlines()
+            versions[name] = version[0] if result.returncode == 0 and version else None
+        except (OSError, subprocess.TimeoutExpired):
+            versions[name] = None
+    return versions
+
+
+def _file_sha256(path: Path) -> str:
+    digest = hashlib.sha256()
+    with path.open("rb") as source:
+        for chunk in iter(lambda: source.read(1024 * 1024), b""):
+            digest.update(chunk)
+    return digest.hexdigest()
+
+
+def _tool_row(result) -> dict:
+    if result.status == ToolStatus.TIMEOUT:
+        outcome = "timeout"
+    elif result.status == ToolStatus.FAILED:
+        outcome = "tool_error"
+        raw_path = getattr(result, "raw_output_file", None)
+        raw = ""
+        if raw_path and Path(raw_path).is_file():
+            raw = Path(raw_path).read_text(encoding="utf-8", errors="replace").lower()
+        if "error[p1003]" in raw and "not supported by the compiler" in raw:
+            outcome = "unsupported_profile"
+        elif "error[p1000]" in raw or "could not open include" in raw:
+            outcome = "input_error"
+    elif result.findings_count:
+        outcome = "completed_with_findings"
+    else:
+        outcome = "completed_without_findings"
+    return {
+        "status": result.status.value,
+        "outcome": outcome,
+        "findings_count": result.findings_count,
+        "error": getattr(result, "error", None),
+        "raw_output_file": getattr(result, "raw_output_file", None),
+    }
 
 
 def _process_target(
@@ -59,6 +119,7 @@ def _process_target(
         )
     input_paths: Input = unit["input"]
     compile_status = "not_requested"
+    compile_error = None
     if ARTIFACT_TOOLS.intersection(tools):
         compiled = precompile_circuit(
             input_paths,
@@ -67,14 +128,51 @@ def _process_target(
             compiler_flags=tuple(unit["compiler"]["flags"]),
         )
         if compiled is None:
-            compile_status = "failed"
+            compile_log = target_dir / "scratch" / "compile.log"
+            compile_text = compile_log.read_text(encoding="utf-8") if compile_log.exists() else ""
+            compile_status = "timeout" if "[circom compile timed out]" in compile_text else "failed"
+            compile_error = str(compile_log)
             logging.warning("%s: precompile failed", unit["bug_name"])
         else:
-            compile_status = "verified"
+            compile_status = "compiled"
             input_paths = compiled
-    results = execute_tools(
-        resolve_tools(tools), input_paths, target_dir, timeout
-    )
+    # Artifact consumers must never silently compile a different circuit after
+    # the shared compile fails. Source-based tools can still produce evidence.
+    runnable_tools = [
+        name for name in tools
+        if compile_status not in {"failed", "timeout"} or name not in ARTIFACT_TOOLS
+    ]
+    registry = {}
+    unavailable_tools = {}
+    for name in runnable_tools:
+        try:
+            loaded = resolve_tools([name])
+            if name in loaded:
+                registry[name] = loaded[name]
+            else:
+                unavailable_tools[name] = "tool is not registered"
+        except (Exception, SystemExit) as exc:
+            unavailable_tools[name] = f"{type(exc).__name__}: {exc}"
+            logging.exception("%s: tool is unavailable", name)
+    results = execute_tools(registry, input_paths, target_dir, timeout)
+    tool_rows = {name: _tool_row(result) for name, result in results.items()}
+    for name, error in unavailable_tools.items():
+        tool_rows[name] = {
+            "status": "failed",
+            "outcome": "tool_error",
+            "findings_count": 0,
+            "error": error,
+            "raw_output_file": None,
+        }
+    for name in tools:
+        if name in ARTIFACT_TOOLS and compile_status in {"failed", "timeout"}:
+            tool_rows[name] = {
+                "status": "failed" if compile_status == "failed" else "timeout",
+                "outcome": "input_error" if compile_status == "failed" else "timeout",
+                "findings_count": 0,
+                "error": "shared circuit compilation failed",
+                "raw_output_file": compile_error,
+            }
     row = {
         "case": unit["case"],
         "target_id": unit["target_id"],
@@ -83,13 +181,8 @@ def _process_target(
         "source": unit["source"],
         "compiler": unit["compiler"],
         "precompile": compile_status,
-        "tools": {
-            name: {
-                "status": result.status.value,
-                "findings_count": result.findings_count,
-            }
-            for name, result in results.items()
-        },
+        "precompile_log": compile_error,
+        "tools": tool_rows,
     }
     (target_dir / "target.json").write_text(
         json.dumps(row, indent=2, ensure_ascii=False) + "\n", encoding="utf-8"
@@ -175,6 +268,16 @@ def run_corpus(
         "mode": mode,
         "manifest": str(manifest_path.resolve()),
         "runtime_circom": _compiler_runtime(),
+        "run": {
+            "manifest_sha256": _file_sha256(manifest_path),
+            "image_id": os.environ.get("ZKHYDRA_IMAGE_ID"),
+            "git_head": os.environ.get("ZKHYDRA_GIT_HEAD"),
+            "tools": tools,
+            "versions": _runtime_versions(),
+            "random_seed": None,
+            "timeout_seconds": timeout,
+            "jobs": jobs,
+        },
         "total_targets": len(units),
         "processed": len(rows),
         "errors": len(errors),
