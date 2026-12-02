@@ -1,6 +1,7 @@
 """Regressions for preserving usable benchmark results after tool failures."""
 
 import json
+import os
 import tempfile
 import unittest
 from pathlib import Path
@@ -28,6 +29,15 @@ class _WorkingTool:
         )
 
 
+class _ChdirBrokenTool:
+    def __init__(self, directory):
+        self.directory = directory
+
+    def execute(self, *_args):
+        os.chdir(self.directory)
+        raise RuntimeError("failed after chdir")
+
+
 class CorpusRunnerTests(unittest.TestCase):
     def test_adapter_exception_preserves_other_tool_result(self):
         with tempfile.TemporaryDirectory() as temp:
@@ -41,6 +51,25 @@ class CorpusRunnerTests(unittest.TestCase):
             self.assertEqual(result["broken"].status, ToolStatus.FAILED)
             self.assertEqual(result["working"].status, ToolStatus.SUCCESS)
             self.assertIn("parser crashed", (output / "broken/raw.txt").read_text())
+
+    def test_adapter_exception_writes_log_after_chdir_with_relative_output(self):
+        start = Path.cwd()
+        with tempfile.TemporaryDirectory(dir=start) as temp:
+            changed_dir = Path(temp) / "elsewhere"
+            changed_dir.mkdir()
+            output = Path(temp).relative_to(start) / "results"
+            result = execute_tools(
+                {"broken": _ChdirBrokenTool(changed_dir), "working": _WorkingTool()},
+                Input(circuit_dir=temp, circuit_file=f"{temp}/circuit.circom"),
+                output,
+                1,
+            )
+            self.assertEqual(Path.cwd(), start)
+            self.assertEqual(result["broken"].status, ToolStatus.FAILED)
+            self.assertEqual(result["working"].status, ToolStatus.SUCCESS)
+            self.assertIn(
+                "failed after chdir", (output / "broken/raw.txt").read_text()
+            )
 
     def test_failed_shared_compile_does_not_recompile_in_artifact_tools(self):
         with tempfile.TemporaryDirectory() as temp:

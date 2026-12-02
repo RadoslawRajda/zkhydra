@@ -8,6 +8,7 @@ along with common utilities for tool execution and output handling.
 import json
 import logging
 import os
+import signal
 import shlex
 import shutil
 import subprocess
@@ -574,38 +575,68 @@ class AbstractTool(ABC):
         logging.info(f"Running: '{shlex.join(cmd)}'")
 
         try:
-            result = subprocess.run(
-                cmd, capture_output=True, text=True, check=True, timeout=timeout
+            process = subprocess.Popen(
+                cmd,
+                stdout=subprocess.PIPE,
+                stderr=subprocess.PIPE,
+                text=True,
+                start_new_session=True,
             )
-            stdout = result.stdout or ""
-            stderr = result.stderr or ""
+            try:
+                stdout, stderr = process.communicate(timeout=timeout)
+            except subprocess.TimeoutExpired as e:
+                # Wrappers such as run-picus spawn Racket and solver children.
+                # Killing only the wrapper leaves those children consuming CPU
+                # after the timeout and contaminates subsequent measurements.
+                try:
+                    os.killpg(process.pid, signal.SIGKILL)
+                except ProcessLookupError:
+                    if process.poll() is None:
+                        process.kill()
+                try:
+                    stdout, stderr = process.communicate(timeout=5)
+                except subprocess.TimeoutExpired:
+                    # A child which created its own process group can retain a
+                    # pipe even after this group is gone. Bound cleanup too.
+                    if process.poll() is None:
+                        process.kill()
+                    stdout = self._decode_output(e.stdout)
+                    stderr = self._decode_output(e.stderr)
+                    for stream in (process.stdout, process.stderr):
+                        if stream is not None:
+                            stream.close()
+                stdout = self._decode_output(stdout)
+                stderr = self._decode_output(stderr)
+                logging.warning(
+                    f"Process for '{self.name}' analysing '{bug_path}' exceeded {timeout} seconds and timed out. "
+                    f"Partial output: {stdout}"
+                )
+                msg = "[Timed out]"
+                if stdout or stderr:
+                    msg += f"\nPartial stdout:\n{stdout}\nPartial stderr:\n{stderr}"
+
+                return ToolOutput(
+                    status=OutputStatus.TIMEOUT,
+                    stdout=stdout,
+                    stderr=stderr,
+                    return_code=-1,
+                    msg=msg,
+                    command=cmd,
+                )
+
+            if process.returncode != 0:
+                raise subprocess.CalledProcessError(
+                    process.returncode, cmd, stdout, stderr
+                )
+            stdout = stdout or ""
+            stderr = stderr or ""
             msg = f"stdout:\n{stdout}\nstderr:\n{stderr}"
 
             return ToolOutput(
                 status=OutputStatus.SUCCESS,
                 stdout=stdout,
                 stderr=stderr,
-                return_code=result.returncode,
-                msg=msg,
-                command=cmd,
-            )
-
-        except subprocess.TimeoutExpired as e:
-            stdout = self._decode_output(getattr(e, "stdout", None))
-            stderr = self._decode_output(getattr(e, "stderr", None))
-            logging.warning(
-                f"Process for '{self.name}' analysing '{bug_path}' exceeded {timeout} seconds and timed out. "
-                f"Partial output: {stdout}"
-            )
-            msg = "[Timed out]"
-            if stdout or stderr:
-                msg += f"\nPartial stdout:\n{stdout}\nPartial stderr:\n{stderr}"
-
-            return ToolOutput(
-                status=OutputStatus.TIMEOUT,
-                stdout=stdout,
-                stderr=stderr,
-                return_code=-1,
+                return_code=process.returncode,
                 msg=msg,
                 command=cmd,
             )

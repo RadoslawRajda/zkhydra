@@ -178,7 +178,7 @@ def execute_tools(
         start_cwd = Path.cwd()
 
         # Create output directory for this tool
-        tool_output_dir = output_dir / tool_name
+        tool_output_dir = (output_dir / tool_name).resolve()
         ensure_dir(tool_output_dir)
         raw_output_file = Path(tool_output_dir) / "raw.txt"
 
