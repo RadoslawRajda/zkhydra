@@ -1,9 +1,13 @@
 """Focused semantics tests for historical direct-run comparisons."""
 
 import unittest
+from pathlib import Path
 
 from scripts.compare_circom_direct import (
+    ambiguous_filenames,
+    clean,
     finding_anchors,
+    is_shared_failure,
     semantic_status,
     substantive_findings,
 )
@@ -68,6 +72,38 @@ class SemanticStatusTests(unittest.TestCase):
             "description": "Signal `main.out` can be `4` or `5` for inputs (main.a=3)",
         }
         self.assertEqual(finding_anchors([picus]), finding_anchors([other_witness]))
+
+    def test_path_normalization_keeps_source_location_and_url(self):
+        root = Path("/workspace/output")
+        first = clean(
+            "/tmp/zkhydra-circomspect-abc123/src/a/circuit.circom", root
+        )
+        second = clean(
+            "/tmp/zkhydra-circomspect-xyz789/src/b/circuit.circom", root
+        )
+        self.assertNotEqual(first, second)
+        self.assertEqual(first, "<CIRCOMSPECT_TMP>/src/a/circuit.circom")
+        self.assertEqual(
+            clean("See https://example.org/a/b for details", root),
+            "See https://example.org/a/b for details",
+        )
+
+    def test_ambiguous_basename_is_reported(self):
+        findings = [
+            {"file": "<CIRCOMSPECT_TMP>/src/a/circuit.circom"},
+            {"file": "<CIRCOMSPECT_TMP>/src/b/circuit.circom"},
+        ]
+        self.assertEqual(
+            len(ambiguous_filenames(findings)["circuit.circom"]), 2
+        )
+
+    def test_shared_unsupported_profile_is_not_a_valid_detection(self):
+        self.assertTrue(
+            is_shared_failure("unsupported_profile", "unsupported_profile")
+        )
+        self.assertFalse(
+            is_shared_failure("completed_without_findings", "completed_without_findings")
+        )
 
 
 if __name__ == "__main__":

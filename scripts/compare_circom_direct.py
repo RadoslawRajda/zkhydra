@@ -40,7 +40,25 @@ def clean(value, root: Path):
         text = value.replace("\\", "/")
         root_s = str(root.resolve()).replace("\\", "/")
         text = text.replace(root_s, "<WORKSPACE>")
-        text = re.sub(r"/[^\s:'\"]+", lambda m: "<PATH>/" + Path(m.group()).name, text)
+        text = re.sub(
+            r"/tmp/zkhydra-circomspect-[A-Za-z0-9_]+",
+            "<CIRCOMSPECT_TMP>", text,
+        )
+        text = re.sub(
+            r"/zkhydra/corpora/circom-security/cache/manifest-sources/prepared/"
+            r"([^/\s]+)/(?P<mode>direct|original)/[0-9a-f]{20}",
+            r"<PREPARED>/\1/\g<mode>", text,
+        )
+        text = text.replace(
+            "/zkhydra/zkbugs/dataset/circom/dependencies/",
+            "<ZKBUGS_DEPENDENCIES>/",
+        ).replace(
+            "/zkhydra/zkbugs/dataset/codebases/circom/",
+            "<ZKBUGS_CODEBASES>/",
+        ).replace(
+            "/zkhydra/zkbugs/dataset/circom/",
+            "<ZKBUGS_DATASET>/",
+        )
         return text
     return value
 
@@ -187,6 +205,25 @@ def finding_anchors(items):
     return sorted(anchors, key=lambda x: json.dumps(x, sort_keys=True, ensure_ascii=False))
 
 
+def ambiguous_filenames(items):
+    """Identify findings whose basename cannot uniquely identify a source file."""
+    paths = {}
+    for item in items:
+        if not isinstance(item, dict) or not item.get("file"):
+            continue
+        path = str(item["file"])
+        paths.setdefault(Path(path).name, set()).add(path)
+    return {name: sorted(values) for name, values in paths.items() if len(values) > 1}
+
+
+def is_shared_failure(reference_semantic, direct_semantic):
+    failures = {
+        "input_error", "unsupported_profile", "tool_error", "timeout",
+        "diagnostic_only", "compile_error",
+    }
+    return reference_semantic == direct_semantic and reference_semantic in failures
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--reference", type=Path, default=Path("output/zkbugs-run"))
@@ -233,7 +270,7 @@ def main():
             ds = semantic_status(dr, dresult, load_json(dd / "direct" / tool / "tool_output.json"), outcome_d,
                                  (dd / "direct" / tool / "raw.txt").read_text(errors="replace") if (dd / "direct" / tool / "raw.txt").exists() else "",
                                  (dd / "direct/scratch/compile.log").read_text(errors="replace") if tool in {"picus", "conscs", "ecneproject"} and (dd / "direct/scratch/compile.log").exists() else "")
-            shared_failure = rn in {"input_error", "tool_error", "timeout"} and rn == dn
+            shared_failure = is_shared_failure(rs, ds)
             def filehash(path): return digest(path)
             row = {
                 "target_id": t["target_id"], "mode": "direct", "case": case, "tool": tool,
@@ -273,6 +310,11 @@ def main():
     ref_semantic = Counter(r["reference_semantic_status"] for r in rows)
     direct_semantic = Counter(r["direct_semantic_status"] for r in rows)
     diagnostic_cells = [r for r in rows if "diagnostic_only" in (r["reference_semantic_status"], r["direct_semantic_status"])]
+    ambiguous_cells = [
+        r for r in rows
+        if ambiguous_filenames(substantive_findings(r["reference_findings_identity"]))
+        or ambiguous_filenames(substantive_findings(r["direct_findings_identity"]))
+    ]
     semantic_text = lambda counts: ", ".join(f"{k}={counts[k]}" for k in sorted(counts))
     diagnostic_examples = ", ".join(f"{r['target_id']}/{r['tool']}" for r in diagnostic_cells[:8]) or "none"
     lines = [
@@ -287,11 +329,14 @@ def main():
         "Finding class/location mismatches (excluding execution diagnostics "
         f"and randomized witness values): {len(anchor_differences)} tool cells.",
         f"Full standardized finding payloads differ in {len(identity_differences)} "
-        "cells; some differences are only generated counterexample values.",
+        "cells; some differences are only source path layouts or generated "
+        "counterexample values.",
         "",
         f"Semantic status counts (reference): {semantic_text(ref_semantic)}.",
         f"Semantic status counts (direct): {semantic_text(direct_semantic)}.",
         f"Diagnostic-only cells: {len(diagnostic_cells)} ({diagnostic_examples}).",
+        f"Cells with ambiguous finding basenames: {len(ambiguous_cells)}.",
+        f"Comparator SHA-256: `{digest(Path(__file__).resolve())}`.",
         "",
         "The summary-based `reference_status` and `direct_status` fields "
         "report this pair's observed status and finding count. Separate "
@@ -300,7 +345,11 @@ def main():
         "Cases join by case name and direct mode; target_id comes from the "
         "corpus manifest. Hashes are SHA-256 of available scratch artifacts. "
         "Finding identities use standardized results.json findings where "
-        "available, with paths normalized and list ordering sorted. "
+        "available, with volatile path prefixes normalized and list ordering sorted. "
+        "The full normalized identities retain relative source paths; "
+        "class/location anchors use basenames and flag cells where a basename "
+        "refers to multiple files. Anchor equality is necessary but does not "
+        "by itself prove source-file equivalence. "
         "P1000/P1008/P1012 and file-open/parse diagnostics are excluded from "
         "substantive identity comparisons; other findings retain their categories. "
         "The CSV and JSON retain all cells and full standardized finding payloads.",
