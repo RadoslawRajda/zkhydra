@@ -1,0 +1,74 @@
+"""Focused semantics tests for historical direct-run comparisons."""
+
+import unittest
+
+from scripts.compare_circom_direct import (
+    finding_anchors,
+    semantic_status,
+    substantive_findings,
+)
+
+
+class SemanticStatusTests(unittest.TestCase):
+    def test_p1000_open_include_is_diagnostic_not_security_finding(self):
+        result = {
+            "status": "bugs_found",
+            "findings": [{"bug_title": "P1000", "description": "Failed to open file"}],
+        }
+        output = {"status": "success", "stdout": "error[P1000]: Failed to open file"}
+        self.assertEqual(semantic_status("success", result, output), "diagnostic_only")
+
+    def test_p1003_unsupported_compiler_profile(self):
+        output = {
+            "status": "failed",
+            "stderr": "error[P1003]: pragma version is not supported by the compiler",
+        }
+        self.assertEqual(semantic_status("failed", None, output), "unsupported_profile")
+
+    def test_compile_error_from_compile_log_is_separated(self):
+        output = {"status": "failed", "msg": "previous errors were found"}
+        self.assertEqual(
+            semantic_status("failed", None, output, compile_text="error[P1012]: illegal expression"),
+            "compile_error",
+        )
+
+    def test_explicit_corpus_outcome_takes_precedence(self):
+        self.assertEqual(
+            semantic_status("failed", None, {}, explicit_outcome="input_error"),
+            "input_error",
+        )
+
+    def test_computational_issue_is_not_automatically_diagnostic(self):
+        findings = [
+            {
+                "bug_title": "P1000",
+                "unified_bug_title": "Computational-Issue",
+                "description": "Failed to open file",
+            },
+            {
+                "bug_title": "Overflow",
+                "unified_bug_title": "Computational-Issue",
+                "description": "Field arithmetic overflows",
+            },
+        ]
+        import json
+
+        self.assertEqual(substantive_findings(json.dumps(findings)), findings[1:])
+
+    def test_anchor_retains_relevant_numbers_but_ignores_picus_witness(self):
+        issue = {"bug_title": "Range", "description": "Input requires 254 bits"}
+        changed = {**issue, "description": "Input requires 256 bits"}
+        self.assertNotEqual(finding_anchors([issue]), finding_anchors([changed]))
+        picus = {
+            "bug_title": "Under-Constrained Signal",
+            "description": "Signal `main.out` can be `1` or `2` for inputs (main.a=3)",
+        }
+        other_witness = {
+            **picus,
+            "description": "Signal `main.out` can be `4` or `5` for inputs (main.a=3)",
+        }
+        self.assertEqual(finding_anchors([picus]), finding_anchors([other_witness]))
+
+
+if __name__ == "__main__":
+    unittest.main()
