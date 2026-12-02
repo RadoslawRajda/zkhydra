@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 import re
 import subprocess
 import tomllib
@@ -9,7 +10,11 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
-from zkhydra.corpus.git_source import GitSourceError, ensure_git_checkout
+from zkhydra.corpus.git_source import (
+    GitSourceError,
+    ensure_git_checkout,
+    verify_git_checkout,
+)
 from zkhydra.corpus.npm_source import NpmSourceError, ensure_npm_source
 
 
@@ -45,6 +50,7 @@ class Case:
     direct: Variant
     original: Variant | None
     original_unavailable: str | None
+    source_compat: str | None
 
 
 @dataclass(frozen=True)
@@ -206,6 +212,7 @@ def load_manifest(path: Path) -> Manifest:
             "compiler",
             "prime",
             "flags",
+            "source_compat",
             "direct",
             "original",
         }:
@@ -253,6 +260,15 @@ def load_manifest(path: Path) -> Manifest:
             not isinstance(flag, str) for flag in flags
         ):
             raise ManifestError(f"{name}: compiler flags must be strings")
+        source_compat = item.get("source_compat")
+        if source_compat is not None and (
+            not isinstance(source_compat, str)
+            or source_compat not in {
+                "zkbugs_zkopru_circom2",
+                "zkbugs_telepathy_circom2",
+            }
+        ):
+            raise ManifestError(f"{name}: unsupported source compatibility profile")
         cases.append(
             Case(
                 name,
@@ -266,6 +282,7 @@ def load_manifest(path: Path) -> Manifest:
                 direct,
                 original,
                 unavailable,
+                source_compat,
             )
         )
     if not cases:
@@ -317,38 +334,8 @@ def prepare(
             ensure_npm_source(alias, source.url, source.integrity, cache)
         except NpmSourceError as exc:
             raise ManifestError(str(exc)) from exc
-    setup_refs: dict[str, list[str]] = {}
-    for case in manifest.selected(names):
-        for variant in (case.direct, case.original):
-            if variant is None:
-                continue
-            for ref in (
-                variant.entrypoint,
-                *variant.include,
-                *variant.maps.values(),
-                *variant.overrides.values(),
-            ):
-                alias = ref.split(":", 1)[0]
-                if alias in manifest.sources and manifest.sources[alias].setup:
-                    setup_refs.setdefault(alias, []).append(ref)
-    for alias, refs in setup_refs.items():
-        source = manifest.sources[alias]
-        if source.repo is None or source.commit is None:
-            raise ManifestError(f"{alias}: setup requires Git source")
-        checkout = (
-            cache / "external" / _checkout_name(source.repo, source.commit)
-        )
-        if any(not (checkout / ref.split(":", 1)[1]).exists() for ref in refs):
-            try:
-                subprocess.run(
-                    ["bash", "scripts/download_sources.sh"],
-                    cwd=checkout,
-                    check=True,
-                )
-            except subprocess.CalledProcessError as exc:
-                raise ManifestError(
-                    f"{alias}: source setup failed: {exc}"
-                ) from exc
+    _prepare_zkbugs_codebases(manifest, cache, manifest.selected(names))
+    _materialize_zkbugs_tree(manifest, cache, manifest.selected(names))
     for case in manifest.selected(names):
         for variant in (case.direct, case.original):
             if variant is not None:
@@ -361,6 +348,124 @@ def prepare(
                     variant,
                     "direct" if variant is case.direct else "original",
                 )
+
+
+def _prepare_zkbugs_codebases(
+    manifest: Manifest, cache: Path, cases: tuple[Case, ...]
+) -> None:
+    """Materialize only codebase checkouts referenced by selected targets."""
+    zkbugs = manifest.sources.get("zkbugs")
+    if zkbugs is None or zkbugs.repo is None or zkbugs.commit is None:
+        return
+    root = cache / "external" / _checkout_name(zkbugs.repo, zkbugs.commit)
+    requests: set[tuple[str, str, str]] = set()
+    codebase_sources: dict[str, tuple[str, str]] = {}
+    for config in (root / "dataset/circom").rglob("zkbugs_config.json"):
+        try:
+            data = json.loads(config.read_text())
+            entry = next(iter(data.values()))
+            codebase = entry["Codebase"]
+            repo = entry["Project"]
+            commit = entry["Commit"]
+        except (OSError, ValueError, KeyError, TypeError, StopIteration):
+            continue
+        if (
+            isinstance(codebase, str)
+            and isinstance(repo, str)
+            and isinstance(commit, str)
+        ):
+            if "/releases/" in repo:
+                repo = "/".join(repo.split("/")[:5])
+            codebase_sources[codebase] = (repo, commit)
+    for case in cases:
+        for variant in (case.direct, case.original):
+            if variant is None:
+                continue
+            refs = (
+                variant.entrypoint,
+                *variant.include,
+                *variant.maps.values(),
+                *variant.overrides.values(),
+            )
+            for ref in refs:
+                if not ref.startswith("zkbugs:dataset/codebases/circom/"):
+                    continue
+                relative = ref.split(":", 1)[1]
+                parts = Path(relative).parts
+                # dataset/codebases/circom/<org>/<repo>/<commit>/...
+                if len(parts) < 6 or parts[:3] != (
+                    "dataset",
+                    "codebases",
+                    "circom",
+                ):
+                    continue
+                commit = parts[5]
+                if not re.fullmatch(r"[0-9a-f]{40}", commit):
+                    continue
+                codebase = str(Path(*parts[:6]))
+                source = codebase_sources.get(codebase)
+                if source is not None and source[1] == commit:
+                    requests.add(
+                        (
+                            codebase,
+                            source[0],
+                            commit,
+                        )
+                    )
+
+    for relative_root, repo, commit in sorted(requests):
+        destination = root / relative_root
+        try:
+            ensure_git_checkout(repo, commit, destination)
+        except GitSourceError as exc:
+            raise ManifestError(str(exc)) from exc
+
+
+def _materialize_zkbugs_tree(
+    manifest: Manifest, cache: Path, cases: tuple[Case, ...]
+) -> None:
+    """Export only referenced dataset files from the pinned zkbugs Git tree."""
+    source = manifest.sources.get("zkbugs")
+    if source is None or source.repo is None or source.commit is None:
+        return
+    checkout = cache / "external" / _checkout_name(source.repo, source.commit)
+    try:
+        verify_git_checkout(source.commit, checkout)
+    except GitSourceError as exc:
+        raise ManifestError(str(exc)) from exc
+    requested: set[str] = set()
+    for case in cases:
+        for variant in (case.direct, case.original):
+            if variant is None:
+                continue
+            for ref in (
+                variant.entrypoint,
+                *variant.include,
+                *variant.maps.values(),
+                *variant.overrides.values(),
+            ):
+                if ref.startswith("zkbugs:dataset/circom/"):
+                    requested.add(ref.split(":", 1)[1])
+    for relative in sorted(requested):
+        source_file = checkout / relative
+        if source_file.is_file():
+            continue
+        result = subprocess.run(
+            ["git", "show", f"{source.commit}:{relative}"],
+            cwd=checkout,
+            capture_output=True,
+            check=False,
+        )
+        if result.returncode:
+            raise ManifestError(
+                f"zkbugs source missing at pinned commit {source.commit}: {relative}"
+            )
+        # Some manifest references name include roots (directories), such as
+        # circomlib/circuits. Those are materialized from dependency sources.
+        if result.stdout.startswith(b"tree "):
+            continue
+        source_file.parent.mkdir(parents=True, exist_ok=True)
+        source_file.write_bytes(result.stdout)
 
 
 def resolve_ref(manifest: Manifest, cache: Path, case: Case, ref: str) -> Path:

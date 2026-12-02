@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import argparse
+import shutil
 from pathlib import Path
 
 from zkhydra.corpus.manifest import load_manifest, prepare
@@ -20,14 +21,28 @@ def main() -> None:
     parser.add_argument(
         "--case", action="append", dest="cases", help="Prepare one case"
     )
+    parser.add_argument(
+        "--validate-only",
+        action="store_true",
+        help="Validate and stage targets without running any analysis tools",
+    )
+    parser.add_argument(
+        "--reset-staging",
+        action="store_true",
+        help="Remove generated staged targets before preparing the corpus",
+    )
     args = parser.parse_args()
-    manifest = load_manifest(args.manifest)
-    cache = args.manifest.parent / "cache/manifest-sources"
+    manifest_path = args.manifest.resolve()
+    manifest = load_manifest(manifest_path)
+    cache = manifest_path.parent / "cache/manifest-sources"
     selected = set(args.cases) if args.cases else None
+    if args.reset_staging:
+        shutil.rmtree(cache / "prepared", ignore_errors=True)
     prepare(manifest, cache, selected)
     cases = manifest.selected(selected)
     targets = sum(1 + (case.original is not None) for case in cases)
-    print(f"Prepared {len(cases)} cases and {targets} targets in {cache}")
+    verb = "Validated and staged" if args.validate_only else "Prepared"
+    print(f"{verb} {len(cases)} cases and {targets} targets in {cache}")
 
 
 if __name__ == "__main__":

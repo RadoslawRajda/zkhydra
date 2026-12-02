@@ -21,16 +21,44 @@ def _git(*args: str, cwd: Path | None = None) -> str:
     return result.stdout.strip()
 
 
+def verify_git_checkout(commit: str, destination: Path) -> None:
+    """Verify the pinned revision and all tracked working-tree files.
+
+    Generated zkbugs codebases are ignored/untracked inside the parent
+    checkout, so they do not invalidate the pinned dataset files.
+    """
+    if not destination.is_dir() or not (destination / ".git").exists():
+        raise GitSourceError(f"cached checkout is not a Git repository: {destination}")
+    if _git("rev-parse", "HEAD", cwd=destination) != commit:
+        raise GitSourceError(f"cached checkout has wrong revision: {destination}")
+    result = subprocess.run(
+        [
+            "git", "diff", "--quiet", "--no-ext-diff",
+            "--ignore-submodules=all", commit, "--",
+        ],
+        cwd=destination,
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    if result.returncode == 1:
+        raise GitSourceError(
+            f"cached checkout has modified tracked files: {destination}"
+        )
+    if result.returncode:
+        raise GitSourceError(
+            f"cannot verify cached checkout {destination}: {result.stderr.strip()}"
+        )
+
+
 def ensure_git_checkout(repo: str, commit: str, destination: Path) -> None:
     """Atomically create a detached checkout, or verify an existing one."""
     if destination.exists():
-        if (
-            not destination.is_dir()
-            or _git("rev-parse", "HEAD", cwd=destination) != commit
-        ):
-            raise GitSourceError(
-                f"cached checkout has wrong revision: {destination}"
-            )
+        if destination.is_symlink():
+            target = destination.resolve()
+            verify_git_checkout(commit, target)
+            return
+        verify_git_checkout(commit, destination)
         return
     destination.parent.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(
@@ -40,8 +68,11 @@ def ensure_git_checkout(repo: str, commit: str, destination: Path) -> None:
         _git("init", "-q", cwd=stage)
         _git("fetch", "--depth", "1", repo, commit, cwd=stage)
         _git("checkout", "-q", "--detach", "FETCH_HEAD", cwd=stage)
-        if _git("rev-parse", "HEAD", cwd=stage) != commit:
+        verify_git_checkout(commit, stage)
+        if destination.is_symlink():
+            destination.unlink()
+        elif destination.exists():
             raise GitSourceError(
-                f"fetched revision differs from {commit}: {repo}"
+                f"checkout destination appeared during fetch: {destination}"
             )
         os.rename(stage, destination)

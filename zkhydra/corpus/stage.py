@@ -16,6 +16,7 @@ from zkhydra.corpus.manifest import (
     Variant,
     resolve_ref,
 )
+from zkhydra.corpus.source_compat import transform_source
 from zkhydra.tools.base import Input
 
 _INCLUDE = re.compile(r'^\s*include\s+"([^"]+)"\s*;', re.MULTILINE)
@@ -116,19 +117,46 @@ def stage_variant(
         resolve_ref(manifest, cache, case, f"{alias}:.").resolve()
         for alias in aliases
     ]
+    circomlib_root = None
+    # Keep Circomlib imports pinned to the same checkout used by zkbugs when
+    # that source is available. The npm tarball is not byte-identical to the
+    # pinned zkbugs tree and can change whether historical circuits compile.
+    circomlib_refs = [
+        "zkbugs:dataset/circom/dependencies/circomlib/circuits",
+        "circomlib024:circuits",
+    ]
+    for circomlib_ref in circomlib_refs:
+        source_alias = circomlib_ref.split(":", 1)[0]
+        if source_alias not in manifest.sources:
+            continue
+        try:
+            candidate = resolve_ref(manifest, cache, case, circomlib_ref)
+        except ManifestError:
+            continue
+        if candidate.is_dir():
+            circomlib_root = candidate.resolve()
+            allowed_roots.append(circomlib_root)
+            break
     result_root = cache / "prepared" / case.name / mode
     result_root.mkdir(parents=True, exist_ok=True)
+
+    def within_allowed_root(path: Path) -> bool:
+        resolved = path.resolve()
+        return any(resolved.is_relative_to(root) for root in allowed_roots)
+
     with tempfile.TemporaryDirectory(prefix=".stage-", dir=result_root) as tmp:
         staging = Path(tmp)
         # A fixed depth keeps parent-relative includes inside the workspace.
         entrypoint = staging / "src/a/b/c/d/e" / source.name
         files: dict[str, dict[str, str]] = {}
+        staged_sources: dict[tuple[Path, str], Path] = {}
         used_overrides: set[str] = set()
         used_transforms: set[str] = set()
 
         def copy_closure(
             original: Path, destination: Path, strip_main: bool = False
         ) -> None:
+            destination = Path(os.path.normpath(destination))
             if not any(
                 original.resolve().is_relative_to(root)
                 for root in allowed_roots
@@ -141,7 +169,9 @@ def stage_variant(
                 raise ManifestError(
                     f"{case.name}: include escapes staged workspace"
                 )
-            data = original.read_bytes()
+            raw_data = original.read_bytes()
+            data = transform_source(case.source_compat, original, raw_data)
+            compatibility_applied = data != raw_data
             if strip_main:
                 data = _strip_terminal_main(data, original)
             relative = destination.relative_to(staging).as_posix()
@@ -164,9 +194,23 @@ def stage_variant(
                     "local:"
                     + original.absolute().relative_to(manifest.root).as_posix()
                 )
-            files[relative] = {"sha256": digest, "source": source_id}
+            source_key = (original.resolve(), digest)
+            canonical = staged_sources.get(source_key)
+            record = {"sha256": digest, "source": source_id}
+            if compatibility_applied:
+                record["source_compat"] = case.source_compat
+            if canonical is not None:
+                record["alias"] = canonical.relative_to(staging).as_posix()
+            else:
+                staged_sources[source_key] = destination
+            files[relative] = record
             destination.parent.mkdir(parents=True, exist_ok=True)
-            destination.write_bytes(data)
+            if canonical is None:
+                destination.write_bytes(data)
+            else:
+                destination.symlink_to(
+                    os.path.relpath(canonical, destination.parent)
+                )
             for name in _INCLUDE.findall(data.decode("utf-8")):
                 include = Path(name)
                 if include.is_absolute():
@@ -176,12 +220,6 @@ def stage_variant(
                 candidates = [overrides[name]] if name in overrides else []
                 if name in overrides:
                     used_overrides.add(name)
-                candidates.extend(
-                    [
-                        original.parent / include,
-                        *(root / include for root in search_roots),
-                    ]
-                )
                 for prefix, root in sorted(
                     mapped_roots.items(), key=lambda item: -len(item[0])
                 ):
@@ -192,8 +230,25 @@ def stage_variant(
                             candidates.append(
                                 root / name.removeprefix(prefix).lstrip("/")
                             )
+                marker = "circomlib/circuits/"
+                include_name = include.as_posix()
+                if marker in include_name and circomlib_root is not None:
+                    candidates.append(
+                        circomlib_root / include_name.split(marker, 1)[1]
+                    )
+                candidates.extend(
+                    [
+                        original.parent / include,
+                        *(root / include for root in search_roots),
+                    ]
+                )
                 found = next(
-                    (path for path in candidates if path.is_file()), None
+                    (
+                        path
+                        for path in candidates
+                        if path.is_file() and within_allowed_root(path)
+                    ),
+                    None,
                 )
                 if found is None:
                     raise ManifestError(
@@ -234,17 +289,25 @@ def stage_variant(
             if recorded != files or any(
                 not (final / name).is_file()
                 or _digest(final / name) != record["sha256"]
+                or (
+                    "alias" in record
+                    and (final / name).resolve()
+                    != (final / record["alias"]).resolve()
+                )
                 for name, record in files.items()
             ):
                 raise ManifestError(
                     f"{case.name}: prepared cache differs at {final}"
                 )
-    final_entrypoint = final / entrypoint.relative_to(staging)
+    # Tool adapters may change their working directory (Picus does this).
+    # Keep staged input paths independent of the caller's current directory.
+    final_entrypoint = (final / entrypoint.relative_to(staging)).resolve()
     return Input(
         circuit_dir=str(final_entrypoint.parent),
         circuit_file=str(final_entrypoint),
         mode=mode,
         target=variant.target_id,
         bug_dir=str(manifest.root / "cases" / case.name),
-        codebase=str(final),
+        codebase=str(final.resolve()),
+        prime=case.prime,
     )
