@@ -78,6 +78,24 @@ class SemanticStatusTests(unittest.TestCase):
         }
         self.assertEqual(finding_anchors([picus]), finding_anchors([other_witness]))
 
+    def test_zkfuzz_anchor_keeps_signal_but_ignores_random_expected_value(self):
+        finding = {
+            "bug_title": "Under-Constrained",
+            "description": "Signal `main.c` is expected to be `55`",
+            "position": {"signal": "main.c"},
+        }
+        other_value = {
+            **finding,
+            "description": "Signal `main.c` is expected to be `10`",
+        }
+        other_signal = {
+            **finding,
+            "description": "Signal `main.d` is expected to be `55`",
+            "position": {"signal": "main.d"},
+        }
+        self.assertEqual(finding_anchors([finding]), finding_anchors([other_value]))
+        self.assertNotEqual(finding_anchors([finding]), finding_anchors([other_signal]))
+
     def test_path_normalization_keeps_source_location_and_url(self):
         root = Path("/workspace/output")
         first = clean(

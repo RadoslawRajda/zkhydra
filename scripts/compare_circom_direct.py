@@ -194,6 +194,15 @@ def finding_anchors(items):
                 r"\1<value>\2<value>",
                 description,
             )
+        if isinstance(description, str) and item.get("bug_title") == "Under-Constrained":
+            # zkFuzz's expected signal value is chosen by its randomized
+            # witness search. Retain the signal name and the full finding in
+            # comparison.json; only omit the value from the anchor.
+            description = re.sub(
+                r"^(Signal `[^`]+` is expected to be )`[^`]+`$",
+                r"\1<value>",
+                description,
+            )
         anchor = {
             "class": {k: item[k] for k in ("bug_title", "unified_bug_title", "title", "category", "rule_id") if k in item},
             "code": metadata.get("code", item.get("code")),
