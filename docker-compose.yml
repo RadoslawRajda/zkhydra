@@ -1,9 +1,6 @@
 services:
   zkhydra:
-    image: zkhydra:local
-    build:
-      context: .
-      dockerfile: Dockerfile
+    image: ghcr.io/zksecurity/zkhydra:latest
     volumes:
       # Output directory - persist analysis results
       - ./output:/zkhydra/output
