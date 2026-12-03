@@ -199,6 +199,21 @@ finishes, so both jobs do not compete for memory. This script defaults to two
 workers because parallel EcneProject/Julia processes approached the Docker
 memory limit with four; set `JOBS` explicitly to choose another value:
 
+For a compile-only smoke of the four priority own cases (including an R1CS
+field check for Goldilocks), use a fresh output directory:
+
+```bash
+RUN_ID=$(date -u +%Y%m%dT%H%M%SZ)
+docker compose run --rm \
+  -v "$(pwd)/zkhydra:/zkhydra/zkhydra" \
+  -v "$(pwd)/corpora:/zkhydra/corpora" \
+  -v "$(pwd)/scripts:/zkhydra/scripts" \
+  zkhydra uv run python scripts/check_circom_own_compilation.py \
+    --output "output/circom-own-compile-smoke-$RUN_ID"
+```
+
+Then run all 16 cases and six tools:
+
 ```bash
 ./scripts/run_circom_own_direct.sh
 ```
