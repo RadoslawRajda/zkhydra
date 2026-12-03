@@ -34,6 +34,20 @@ class SemanticStatusTests(unittest.TestCase):
         output = {"status": "success", "return_code": 0}
         self.assertEqual(semantic_status("success", result, output), "timeout")
 
+    def test_partial_civer_finding_is_not_classed_as_complete(self):
+        result = {
+            "status": "bugs_found",
+            "findings": [{"bug_title": "Weak-Safety-Violation"}],
+        }
+        raw = "Number of timeout components (weak-safety): 1"
+        self.assertEqual(
+            semantic_status(
+                "success", result, {"status": "success"},
+                explicit_outcome="completed_with_findings", raw_text=raw,
+            ),
+            "partial_with_findings",
+        )
+
     def test_compile_error_from_compile_log_is_separated(self):
         output = {"status": "failed", "msg": "previous errors were found"}
         self.assertEqual(

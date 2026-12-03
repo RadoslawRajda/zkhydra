@@ -79,6 +79,16 @@ def status(raw, parsed, tool_output):
 
 def semantic_status(raw_status, result, tool_output, explicit_outcome=None, raw_text="", compile_text=""):
     """Classify what happened, separate from the historical summary status."""
+    # Civer can report a real violation while leaving another component
+    # unverified. Its process and corpus summary both say success in that
+    # situation, so read the component count before the explicit outcome.
+    if (
+        str(raw_status or "").lower() == "success"
+        and str((result or {}).get("status", "")).lower() == "bugs_found"
+        and findings(result)
+        and re.search(r"Number of timeout components[^\n]*:\s*[1-9]\d*", raw_text)
+    ):
+        return "partial_with_findings"
     outcome = str(explicit_outcome or "").lower()
     outcome_map = {
         "input_error": "input_error", "unsupported_profile": "unsupported_profile",
@@ -86,6 +96,7 @@ def semantic_status(raw_status, result, tool_output, explicit_outcome=None, raw_
         "completed_with_findings": "completed_with_findings",
         "completed_without_findings": "completed_without_findings",
         "diagnostic_only": "diagnostic_only", "compile_error": "compile_error",
+        "partial_with_findings": "partial_with_findings",
     }
     if outcome in outcome_map:
         return outcome_map[outcome]
@@ -361,6 +372,8 @@ def main():
         "by itself prove source-file equivalence. "
         "P1000/P1008/P1012 and file-open/parse diagnostics are excluded from "
         "substantive identity comparisons; other findings retain their categories. "
+        "A Civer finding with internally timed-out components is marked "
+        "partial_with_findings rather than a complete analysis. "
         "The CSV and JSON retain all cells and full standardized finding payloads.",
     ]
     if anchor_differences:
