@@ -73,7 +73,7 @@ def _file_sha256(path: Path) -> str:
     return digest.hexdigest()
 
 
-def _tool_row(result) -> dict:
+def _tool_row(result, *, precompiled: bool = False) -> dict:
     raw_path = getattr(result, "raw_output_file", None)
     raw = ""
     if raw_path and Path(raw_path).is_file():
@@ -83,6 +83,13 @@ def _tool_row(result) -> dict:
     elif "cannot determine whether the circuit is properly constrained" in raw:
         outcome = "indeterminate"
     elif "error[p1003]" in raw and "not supported by the compiler" in raw:
+        outcome = "unsupported_profile"
+    elif precompiled and (
+        ("error[p1000]" in raw and "unrecognized token" in raw)
+        or ("error[p1012]" in raw and "illegal expression" in raw)
+    ):
+        # A source accepted by the shared Circom compiler can still use syntax
+        # that an analyzer's embedded parser does not understand.
         outcome = "unsupported_profile"
     elif "error[p1000]" in raw or "could not open include" in raw:
         outcome = "input_error" if result.status == ToolStatus.FAILED else "diagnostic_only"
@@ -162,7 +169,10 @@ def _process_target(
             unavailable_tools[name] = f"{type(exc).__name__}: {exc}"
             logging.exception("%s: tool is unavailable", name)
     results = execute_tools(registry, input_paths, target_dir, timeout)
-    tool_rows = {name: _tool_row(result) for name, result in results.items()}
+    tool_rows = {
+        name: _tool_row(result, precompiled=compile_status == "compiled")
+        for name, result in results.items()
+    }
     for name, error in unavailable_tools.items():
         tool_rows[name] = {
             "status": "failed",

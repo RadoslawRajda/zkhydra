@@ -474,7 +474,11 @@ class AbstractTool(ABC):
                     error=tool_output.msg,
                     raw_output_file=str(tool_output.raw_output_file),
                 )
-                logging.error(f"{self.name}: {tool_output.msg}")
+                logging.warning(
+                    "%s: analysis failed; details in %s",
+                    self.name,
+                    tool_output.raw_output_file,
+                )
             else:
                 # Success - parse findings from output
                 try:
@@ -527,7 +531,7 @@ class AbstractTool(ABC):
                     else:
                         tool_status = ToolStatus.SUCCESS
 
-                    logging.info(
+                    logging.debug(
                         f"{self.name}: Found {len(findings)} findings in {tool_output.execution_time:.2f}s"
                     )
                     result = ToolResult(
@@ -637,7 +641,7 @@ class AbstractTool(ABC):
         Returns:
             ToolOutput object with status, stdout, stderr, return_code, and msg
         """
-        logging.info(f"Running: '{shlex.join(cmd)}'")
+        logging.debug("Running: '%s'", shlex.join(cmd))
 
         try:
             process = subprocess.Popen(
@@ -668,10 +672,7 @@ class AbstractTool(ABC):
                             stream.close()
                 stdout = self._decode_output(stdout)
                 stderr = self._decode_output(stderr)
-                logging.warning(
-                    f"Process for '{self.name}' analysing '{bug_path}' exceeded {timeout} seconds and timed out. "
-                    f"Partial output: {stdout}"
-                )
+                logging.warning("%s: timed out after %ss; partial output saved", self.name, timeout)
                 msg = "[Timed out]"
                 if stdout or stderr:
                     msg += f"\nPartial stdout:\n{stdout}\nPartial stderr:\n{stderr}"
@@ -710,8 +711,9 @@ class AbstractTool(ABC):
             # Manually handle all standard linux exit codes
             if e.returncode < 0 or e.returncode in self.exit_codes:
                 logging.warning(
-                    f"Process for '{self.name}' analysing '{bug_path}' failed with exit code {e.returncode}. "
-                    f"Partial output: {stdout}"
+                    "%s: process exited with code %s; output saved",
+                    self.name,
+                    e.returncode,
                 )
                 return ToolOutput(
                     status=OutputStatus.FAIL,

@@ -174,7 +174,7 @@ def execute_tools(
     results = {}
 
     for tool_name, tool_instance in tool_registry.items():
-        logging.info(f"Running {tool_name}...")
+        logging.debug("Running %s...", tool_name)
         start_cwd = Path.cwd()
 
         # Create output directory for this tool

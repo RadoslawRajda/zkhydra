@@ -72,6 +72,20 @@ class CorpusRunnerTests(unittest.TestCase):
                 _tool_row(result(ToolStatus.SUCCESS))["outcome"],
                 "diagnostic_only",
             )
+            self.assertEqual(
+                _tool_row(result(ToolStatus.FAILED), precompiled=True)["outcome"],
+                "input_error",
+            )
+            raw.write_text("error[P1000]: Unrecognized token `p` found.\n")
+            self.assertEqual(
+                _tool_row(result(ToolStatus.FAILED), precompiled=True)["outcome"],
+                "unsupported_profile",
+            )
+            raw.write_text("error[P1012]: illegal expression\n")
+            self.assertEqual(
+                _tool_row(result(ToolStatus.FAILED), precompiled=True)["outcome"],
+                "unsupported_profile",
+            )
 
     def test_adapter_exception_preserves_other_tool_result(self):
         with tempfile.TemporaryDirectory() as temp:
