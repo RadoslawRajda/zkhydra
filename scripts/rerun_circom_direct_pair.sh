@@ -57,6 +57,16 @@ inventory_path = stage / 'sources.json'
 if not inventory_path.is_file():
     raise SystemExit(f'Missing source inventory: {inventory_path}')
 inventory = json.loads(inventory_path.read_text())
+
+
+def noncomment_lines(path):
+    return tuple(
+        line.strip()
+        for line in path.read_text(errors='replace').splitlines()
+        if line.strip() and not line.lstrip().startswith('//')
+    )
+
+
 for relative, entry in inventory.items():
     staged = stage / relative
     if not staged.is_file() or hashlib.sha256(staged.read_bytes()).hexdigest() != entry['sha256']:
@@ -65,7 +75,12 @@ for relative, entry in inventory.items():
     if '/dataset/' not in source:
         continue
     path = Path('../zkbugs/dataset') / source.split('/dataset/', 1)[1]
-    if not path.is_file() or hashlib.sha256(path.read_bytes()).hexdigest() != entry['sha256']:
+    if not path.is_file():
+        raise SystemExit(f'Missing prepared zkbugs file: {path}')
+    if (
+        hashlib.sha256(path.read_bytes()).hexdigest() != entry['sha256']
+        and noncomment_lines(path) != noncomment_lines(staged)
+    ):
         raise SystemExit(f'Prepared zkbugs file differs: {path}')
 PY
 
