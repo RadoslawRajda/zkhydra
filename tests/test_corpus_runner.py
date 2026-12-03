@@ -8,7 +8,7 @@ from pathlib import Path
 from unittest.mock import patch
 
 from zkhydra.core import execute_tools
-from zkhydra.corpus.run import _process_target
+from zkhydra.corpus.run import _process_target, _tool_row
 from zkhydra.tools.base import Input, ToolResult, ToolStatus
 
 
@@ -39,6 +39,40 @@ class _ChdirBrokenTool:
 
 
 class CorpusRunnerTests(unittest.TestCase):
+    def test_outcome_keeps_partial_and_indeterminate_results_distinct(self):
+        with tempfile.TemporaryDirectory() as temp:
+            raw = Path(temp) / "raw.txt"
+
+            def result(status, count=0):
+                return ToolResult(
+                    status=status,
+                    message="",
+                    execution_time=0.1,
+                    findings_count=count,
+                    raw_output_file=str(raw),
+                )
+
+            raw.write_text("Number of timeout components (weak-safety): 1\n")
+            self.assertEqual(
+                _tool_row(result(ToolStatus.SUCCESS, 1))["outcome"],
+                "partial_with_findings",
+            )
+            raw.write_text("Number of timeout components (weak-safety): 0\n")
+            self.assertEqual(
+                _tool_row(result(ToolStatus.SUCCESS, 1))["outcome"],
+                "completed_with_findings",
+            )
+            raw.write_text("Cannot determine whether the circuit is properly constrained\n")
+            self.assertEqual(
+                _tool_row(result(ToolStatus.FAILED))["outcome"],
+                "indeterminate",
+            )
+            raw.write_text("error[P1000]: failed to open file\n")
+            self.assertEqual(
+                _tool_row(result(ToolStatus.SUCCESS))["outcome"],
+                "diagnostic_only",
+            )
+
     def test_adapter_exception_preserves_other_tool_result(self):
         with tempfile.TemporaryDirectory() as temp:
             output = Path(temp)

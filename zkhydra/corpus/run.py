@@ -7,6 +7,7 @@ import hashlib
 import json
 import logging
 import os
+import re
 import subprocess
 from pathlib import Path
 
@@ -73,18 +74,24 @@ def _file_sha256(path: Path) -> str:
 
 
 def _tool_row(result) -> dict:
+    raw_path = getattr(result, "raw_output_file", None)
+    raw = ""
+    if raw_path and Path(raw_path).is_file():
+        raw = Path(raw_path).read_text(encoding="utf-8", errors="replace").lower()
     if result.status == ToolStatus.TIMEOUT:
         outcome = "timeout"
+    elif "cannot determine whether the circuit is properly constrained" in raw:
+        outcome = "indeterminate"
+    elif "error[p1003]" in raw and "not supported by the compiler" in raw:
+        outcome = "unsupported_profile"
+    elif "error[p1000]" in raw or "could not open include" in raw:
+        outcome = "input_error" if result.status == ToolStatus.FAILED else "diagnostic_only"
     elif result.status == ToolStatus.FAILED:
         outcome = "tool_error"
-        raw_path = getattr(result, "raw_output_file", None)
-        raw = ""
-        if raw_path and Path(raw_path).is_file():
-            raw = Path(raw_path).read_text(encoding="utf-8", errors="replace").lower()
-        if "error[p1003]" in raw and "not supported by the compiler" in raw:
-            outcome = "unsupported_profile"
-        elif "error[p1000]" in raw or "could not open include" in raw:
-            outcome = "input_error"
+    elif result.findings_count and re.search(
+        r"number of timeout components[^\n]*:\s*[1-9]\d*", raw
+    ):
+        outcome = "partial_with_findings"
     elif result.findings_count:
         outcome = "completed_with_findings"
     else:
