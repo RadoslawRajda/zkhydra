@@ -22,8 +22,8 @@ dev = [
 requires = ["setuptools>=64", "setuptools-scm", "wheel"]
 build-backend = "setuptools.build_meta"
 
-[tool.setuptools]
-packages = ["zkhydra"]
+[tool.setuptools.packages.find]
+include = ["zkhydra*"]
 
 [tool.black]
 line-length = 80

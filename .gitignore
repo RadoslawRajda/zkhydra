@@ -1,6 +1,8 @@
 report.pdf
 .vscode/
 output/
+corpora/**/cache/
+.local-corpus-backup-*/
 tags
 zkbugs/
 .claude/

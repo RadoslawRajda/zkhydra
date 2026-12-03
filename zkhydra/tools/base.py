@@ -8,6 +8,7 @@ along with common utilities for tool execution and output handling.
 import json
 import logging
 import os
+import signal
 import shlex
 import shutil
 import subprocess
@@ -30,6 +31,71 @@ EXIT_CODES = {
     143,  # Script terminated by SIGTERM (e.g., kill command without -9).
     255,  # Exit status out of range: Typically, this happens when a script or command exits with a number > 255.
 }
+
+
+def _linux_tool_process_tree(group_id: int) -> set[int]:
+    """Find tool-group members and their descendants, including new sessions."""
+    proc = Path("/proc")
+    if not proc.is_dir():
+        return set()
+    roots = {group_id}
+    for path in proc.iterdir():
+        if not path.name.isdigit():
+            continue
+        pid = int(path.name)
+        try:
+            if os.getpgid(pid) == group_id:
+                roots.add(pid)
+        except (ProcessLookupError, PermissionError):
+            continue
+    found = set(roots)
+    pending = list(roots)
+    while pending:
+        parent = pending.pop()
+        try:
+            children = (proc / str(parent) / "task" / str(parent) / "children").read_text()
+        except (OSError, ValueError):
+            continue
+        for token in children.split():
+            child = int(token)
+            if child not in found:
+                found.add(child)
+                pending.append(child)
+    return found
+
+
+def _kill_tool_process_tree(process: subprocess.Popen) -> None:
+    """Kill a timed-out wrapper and children, even if a solver calls setsid."""
+    group_id = process.pid  # Popen(start_new_session=True)
+    if Path("/proc").is_dir():
+        try:
+            os.killpg(group_id, signal.SIGSTOP)
+        except ProcessLookupError:
+            pass
+    pids = _linux_tool_process_tree(group_id)
+    groups = {group_id}
+    for pid in pids:
+        try:
+            groups.add(os.getpgid(pid))
+        except (ProcessLookupError, PermissionError):
+            continue
+    own_group = os.getpgrp()
+    for group in groups:
+        if group == own_group:
+            continue
+        try:
+            os.killpg(group, signal.SIGKILL)
+        except ProcessLookupError:
+            pass
+    for pid in pids:
+        if pid == os.getpid():
+            continue
+        try:
+            os.kill(pid, signal.SIGKILL)
+        except ProcessLookupError:
+            pass
+    if process.poll() is None:
+        process.kill()
 
 
 class ToolError(Exception):
@@ -73,6 +139,7 @@ class Input:
     mode: str = "analyze"  # "analyze" | "direct" | "original"
     target: Optional[str] = None
     bug_dir: Optional[str] = None
+    prime: str = "bn128"
     r1cs_file: Optional[str] = None
     sym_file: Optional[str] = None
 
@@ -111,6 +178,7 @@ class ToolOutput:
     raw_output_file: Optional[str] = None  # Path to raw output file
     parsed_output_file: Optional[str] = None  # Path to parsed output file
     results_file: Optional[str] = None  # Path to results file
+    command: Optional[List[str]] = None  # Exact subprocess argv, when applicable
 
     def to_dict(self) -> dict:
         """Convert ToolOutput to dictionary for JSON serialization."""
@@ -124,6 +192,7 @@ class ToolOutput:
             "raw_output_file": self.raw_output_file,
             "parsed_output_file": self.parsed_output_file,
             "results_file": self.results_file,
+            "command": self.command,
         }
 
     @classmethod
@@ -139,6 +208,7 @@ class ToolOutput:
             raw_output_file=data.get("raw_output_file"),
             parsed_output_file=data.get("parsed_output_file"),
             results_file=data.get("results_file"),
+            command=data.get("command"),
         )
 
 
@@ -320,6 +390,7 @@ class AbstractTool(ABC):
             msg=tool_output.msg,
             execution_time=execution_time,
             raw_output_file=str(raw_output_file),
+            command=tool_output.command,
         )
         tool_output_file = raw_output_file.parent / "tool_output.json"
         with open(tool_output_file, "w", encoding="utf-8") as f:
@@ -403,7 +474,11 @@ class AbstractTool(ABC):
                     error=tool_output.msg,
                     raw_output_file=str(tool_output.raw_output_file),
                 )
-                logging.error(f"{self.name}: {tool_output.msg}")
+                logging.warning(
+                    "%s: analysis failed; details in %s",
+                    self.name,
+                    tool_output.raw_output_file,
+                )
             else:
                 # Success - parse findings from output
                 try:
@@ -456,7 +531,7 @@ class AbstractTool(ABC):
                     else:
                         tool_status = ToolStatus.SUCCESS
 
-                    logging.info(
+                    logging.debug(
                         f"{self.name}: Found {len(findings)} findings in {tool_output.execution_time:.2f}s"
                     )
                     result = ToolResult(
@@ -566,41 +641,66 @@ class AbstractTool(ABC):
         Returns:
             ToolOutput object with status, stdout, stderr, return_code, and msg
         """
-        logging.info(f"Running: '{shlex.join(cmd)}'")
+        logging.debug("Running: '%s'", shlex.join(cmd))
 
         try:
-            result = subprocess.run(
-                cmd, capture_output=True, text=True, check=True, timeout=timeout
+            process = subprocess.Popen(
+                cmd,
+                stdout=subprocess.PIPE,
+                stderr=subprocess.PIPE,
+                text=True,
+                start_new_session=True,
             )
-            stdout = result.stdout or ""
-            stderr = result.stderr or ""
+            try:
+                stdout, stderr = process.communicate(timeout=timeout)
+            except subprocess.TimeoutExpired as e:
+                # Wrappers such as run-picus spawn Racket and solver children.
+                # cvc5 may create its own session, so killing only the
+                # wrapper's process group is insufficient.
+                _kill_tool_process_tree(process)
+                try:
+                    stdout, stderr = process.communicate(timeout=5)
+                except subprocess.TimeoutExpired:
+                    # A child which created its own process group can retain a
+                    # pipe even after this group is gone. Bound cleanup too.
+                    if process.poll() is None:
+                        process.kill()
+                    stdout = self._decode_output(e.stdout)
+                    stderr = self._decode_output(e.stderr)
+                    for stream in (process.stdout, process.stderr):
+                        if stream is not None:
+                            stream.close()
+                stdout = self._decode_output(stdout)
+                stderr = self._decode_output(stderr)
+                logging.warning("%s: timed out after %ss; partial output saved", self.name, timeout)
+                msg = "[Timed out]"
+                if stdout or stderr:
+                    msg += f"\nPartial stdout:\n{stdout}\nPartial stderr:\n{stderr}"
+
+                return ToolOutput(
+                    status=OutputStatus.TIMEOUT,
+                    stdout=stdout,
+                    stderr=stderr,
+                    return_code=-1,
+                    msg=msg,
+                    command=cmd,
+                )
+
+            if process.returncode != 0:
+                raise subprocess.CalledProcessError(
+                    process.returncode, cmd, stdout, stderr
+                )
+            stdout = stdout or ""
+            stderr = stderr or ""
             msg = f"stdout:\n{stdout}\nstderr:\n{stderr}"
 
             return ToolOutput(
                 status=OutputStatus.SUCCESS,
                 stdout=stdout,
                 stderr=stderr,
-                return_code=result.returncode,
+                return_code=process.returncode,
                 msg=msg,
-            )
-
-        except subprocess.TimeoutExpired as e:
-            stdout = self._decode_output(getattr(e, "stdout", None))
-            stderr = self._decode_output(getattr(e, "stderr", None))
-            logging.warning(
-                f"Process for '{self.name}' analysing '{bug_path}' exceeded {timeout} seconds and timed out. "
-                f"Partial output: {stdout}"
-            )
-            msg = "[Timed out]"
-            if stdout or stderr:
-                msg += f"\nPartial stdout:\n{stdout}\nPartial stderr:\n{stderr}"
-
-            return ToolOutput(
-                status=OutputStatus.TIMEOUT,
-                stdout=stdout,
-                stderr=stderr,
-                return_code=-1,
-                msg=msg,
+                command=cmd,
             )
 
         except subprocess.CalledProcessError as e:
@@ -609,10 +709,11 @@ class AbstractTool(ABC):
             # Some tools (e.g., circomspect) return non-zero exit codes by design
             # but still produce valid output. Return SUCCESS status so output can be parsed.
             # Manually handle all standard linux exit codes
-            if e.returncode in self.exit_codes:
+            if e.returncode < 0 or e.returncode in self.exit_codes:
                 logging.warning(
-                    f"Process for '{self.name}' analysing '{bug_path}' failed with exit code {e.returncode}. "
-                    f"Partial output: {stdout}"
+                    "%s: process exited with code %s; output saved",
+                    self.name,
+                    e.returncode,
                 )
                 return ToolOutput(
                     status=OutputStatus.FAIL,
@@ -620,6 +721,7 @@ class AbstractTool(ABC):
                     stderr=stderr,
                     return_code=e.returncode,
                     msg=f"stdout:\n{stdout}\nstderr:\n{stderr}",
+                    command=cmd,
                 )
 
             msg = f"stdout:\n{stdout}\nstderr:\n{stderr}"
@@ -630,6 +732,7 @@ class AbstractTool(ABC):
                 stderr=stderr,
                 return_code=e.returncode,
                 msg=msg,
+                command=cmd,
             )
 
     def check_files_exist(self, *files: Path) -> bool:

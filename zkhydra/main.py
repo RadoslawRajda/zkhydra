@@ -20,6 +20,7 @@ from zkhydra.core import (
     vanilla_mode,
     zkbugs_mode,
 )
+from zkhydra.corpus.run import run_corpus
 from zkhydra.utils.logger import setup_logging
 
 
@@ -28,7 +29,7 @@ def main() -> None:
     args = parse_args()
 
     # Setup logging based on mode
-    if args.mode in ("zkbugs", "fp"):
+    if args.mode in ("zkbugs", "fp", "corpus"):
         # For zkbugs/fp modes, use the output directory name directly (no timestamp)
         output_dir = args.output
     else:
@@ -76,6 +77,27 @@ def main() -> None:
                 jobs=args.jobs,
                 random_bugs=args.random_bugs,
                 random_seed=args.random_seed,
+                log_level=args.log_level,
+            )
+        elif args.mode == "corpus":
+            selectors = (
+                {
+                    value.strip()
+                    for value in args.cases.split(",")
+                    if value.strip()
+                }
+                if args.cases
+                else None
+            )
+            run_corpus(
+                args.manifest,
+                cache=args.manifest.parent / "cache/manifest-sources",
+                mode=args.corpus_mode,
+                tools=tools_list,
+                timeout=args.timeout,
+                output=args.output,
+                jobs=args.jobs,
+                selectors=selectors,
                 log_level=args.log_level,
             )
         elif args.mode == "analyze":
