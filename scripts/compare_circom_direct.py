@@ -96,7 +96,7 @@ def semantic_status(raw_status, result, tool_output, explicit_outcome=None, raw_
                          str((tool_output or {}).get("stderr", "")))).lower()
     raw = str(raw_status or "missing").lower()
     result_status = str((result or {}).get("status", "")).lower()
-    if raw in {"timeout", "timed_out"}:
+    if raw in {"timeout", "timed_out"} or result_status in {"timeout", "timed_out"}:
         return "timeout"
     if re.search(r"p1003|unsupported profile|not supported by the compiler", combined):
         return "unsupported_profile"

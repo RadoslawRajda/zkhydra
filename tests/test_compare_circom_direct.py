@@ -29,6 +29,11 @@ class SemanticStatusTests(unittest.TestCase):
         }
         self.assertEqual(semantic_status("failed", None, output), "unsupported_profile")
 
+    def test_internal_component_timeout_overrides_successful_process_exit(self):
+        result = {"status": "timeout", "findings": []}
+        output = {"status": "success", "return_code": 0}
+        self.assertEqual(semantic_status("success", result, output), "timeout")
+
     def test_compile_error_from_compile_log_is_separated(self):
         output = {"status": "failed", "msg": "previous errors were found"}
         self.assertEqual(
