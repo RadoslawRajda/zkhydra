@@ -61,6 +61,8 @@ def main() -> None:
     reference_by_hash: dict[str, list[Path]] = defaultdict(list)
     reference_by_name: dict[str, list[Path]] = defaultdict(list)
     for source in args.dataset.rglob("*.circom"):
+        if not source.is_file():
+            continue
         reference_by_hash[sha256(source)].append(source)
         reference_by_name[source.name].append(source)
 
