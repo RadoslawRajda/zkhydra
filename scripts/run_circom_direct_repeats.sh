@@ -43,7 +43,9 @@ while IFS=$'\t' read -r index case_name tool count; do
       echo "Already completed: $output"
       continue
     fi
-    RUN_ID="$run_id" ./scripts/rerun_circom_direct_pair.sh "$BASE" "$case_name" "$tool"
+    # Docker Compose can read stdin. Keep it away from the plan driving this
+    # loop, or it consumes the remaining rows after the first repeat.
+    RUN_ID="$run_id" ./scripts/rerun_circom_direct_pair.sh "$BASE" "$case_name" "$tool" </dev/null
   done
 done < <(python3 - "$PLAN" <<'PY'
 import json
@@ -55,4 +57,23 @@ for index, pair in enumerate(json.loads(Path(sys.argv[1]).read_text())['pairs'])
 PY
 )
 
-echo "All planned sequential repeats completed for $BASE"
+python3 - "$PLAN" "$BASE" <<'PY'
+import json
+import sys
+from pathlib import Path
+
+plan = json.loads(Path(sys.argv[1]).read_text())
+base = Path(sys.argv[2])
+missing = []
+for index, pair in enumerate(plan['pairs']):
+    for trial in range(1, pair['planned_additional_pairs'] + 1):
+        root = Path(
+            'output/circom-security-repeat-'
+            f'{base.name}-p{index}-r{trial}-{pair["tool"]}'
+        )
+        if not (root / 'zkbugs' / 'summary.json').is_file() or not (root / 'corpus' / 'summary.json').is_file():
+            missing.append(str(root))
+if missing:
+    raise SystemExit('Missing planned repeats:\n' + '\n'.join(missing))
+print(f'All planned sequential repeats completed for {base}')
+PY
