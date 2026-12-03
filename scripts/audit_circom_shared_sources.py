@@ -39,25 +39,31 @@ def main() -> None:
     parser.add_argument("--manifest", type=Path, default=Path("corpora/circom-security/manifest.toml"))
     parser.add_argument("--dataset", type=Path, default=Path("../zkbugs/dataset"))
     parser.add_argument("--out", type=Path)
+    parser.add_argument("--allow-partial", action="store_true", help=argparse.SUPPRESS)
     args = parser.parse_args()
     out = args.out or args.run / "source_audit"
     ref = args.run / "zkbugs"
     direct = args.run / "corpus"
-    for path in (ref / "summary.json", direct / "summary.json"):
-        if not path.is_file():
-            raise SystemExit(f"Controlled run is incomplete: {path}")
-    for path in (ref / "summary.json", direct / "summary.json"):
-        summary = json.loads(path.read_text())
-        if summary.get("processed") != 30 or summary.get("errors") != 0:
-            raise SystemExit(f"Expected 30 processed cases without runner errors: {path}")
-        if path.parent == direct and summary.get("run", {}).get("manifest_sha256") != sha256(args.manifest):
-            raise SystemExit("Corpus run used a different manifest")
+    if not args.allow_partial:
+        for path in (ref / "summary.json", direct / "summary.json"):
+            if not path.is_file():
+                raise SystemExit(f"Controlled run is incomplete: {path}")
+            summary = json.loads(path.read_text())
+            if summary.get("processed") != 30 or summary.get("errors") != 0:
+                raise SystemExit(f"Expected 30 processed cases without runner errors: {path}")
+            if path.parent == direct and summary.get("run", {}).get("manifest_sha256") != sha256(args.manifest):
+                raise SystemExit("Corpus run used a different manifest")
 
     manifest = tomllib.loads(args.manifest.read_text())
     shared = [case for case in manifest["cases"]
               if case["direct"]["entrypoint"].startswith("zkbugs:")]
     if len(shared) != 30:
         raise SystemExit(f"Expected 30 shared cases, found {len(shared)}")
+    if args.allow_partial:
+        shared = [case for case in shared
+                  if len(list((direct / case["name"]).glob("direct/*/tool_output.json"))) == 6]
+        if not shared:
+            raise SystemExit("No completed cases to audit")
     reference_by_hash: dict[str, list[Path]] = defaultdict(list)
     reference_by_name: dict[str, list[Path]] = defaultdict(list)
     for source in args.dataset.rglob("*.circom"):
@@ -130,9 +136,11 @@ def main() -> None:
     files = sum(case["staged_files"] for case in cases)
     exact = sum(case["byte_identical_to_some_zkbugs_dataset_file"] for case in cases)
     artifacts_equal = sum(all(item["identical"] for item in case["artifacts"].values()) for case in cases)
+    scope = " (partial)" if args.allow_partial else ""
     lines = [
         "# Controlled source audit", "",
-        f"Cases: {len(cases)}; staged Circom files: {files}; byte matches against the prepared zkbugs dataset: {exact}.",
+        f"Cases: {len(cases)}{scope}; staged Circom files: {files}; "
+        f"byte matches against the prepared zkbugs dataset: {exact}.",
         f"Cases with byte-identical R1CS and SYM: {artifacts_equal}/{len(cases)}.",
         "A byte match may refer to another path with identical contents; sources.json lists every path and SHA-256.",
         "Matching noncomment lines are a review aid and do not establish semantic equivalence.",
