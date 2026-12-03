@@ -56,10 +56,10 @@ historical **uncontrolled** baseline, not results from revision `1342835`.
 The controlled run's original `comparison.json` and source audit remain in
 ignored `output/`; the improved comparator reproduced **30/30 artifact pairs,
 179/180 normalized status/count cells and two finding-anchor differences** in
-`output/circom-security-controlled-20261203T001518Z/comparison-review-v1`.
+`output/circom-security-controlled-20261203T001518Z/comparison-review-v2`.
 Its verification found all 180 selected cells complete. The improved audit
 reproduced 507/509 dataset byte matches and 30/30 artifact pairs in the
-separate `source_audit-review-v2` directory. These recomputations did not
+separate `source_audit-review-v3` directory. These recomputations did not
 change the metrics; they add explicit completeness and evidence-strength
 checks. The postprocessors changed, while the underlying run files did not.
 

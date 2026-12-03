@@ -8,10 +8,15 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from scripts.audit_circom_shared_sources import TOOLS
+from scripts.audit_circom_shared_sources import TOOLS, host_path
 
 
 class StructuredAuditTests(unittest.TestCase):
+    def test_explicit_dataset_mount_maps_to_selected_host_checkout(self):
+        root = Path("/tmp/sibling/zkbugs")
+        self.assertEqual(host_path("/zkhydra/zkbugs/dataset/a.circom", root),
+                         root / "dataset/a.circom")
+
     def test_info_run_without_run_logs(self):
         with tempfile.TemporaryDirectory() as temp:
             root = Path(temp)

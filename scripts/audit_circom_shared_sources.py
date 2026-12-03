@@ -39,12 +39,13 @@ def read_json(path: Path) -> dict:
     return value
 
 
-def host_path(path: str) -> Path:
+def host_path(path: str, zkbugs_root: Path | None = None) -> Path:
     """Map the image's /zkhydra bind mounts to the checkout for verification."""
+    zkbugs_root = zkbugs_root or Path.cwd().parent / "zkbugs"
     if path == "/zkhydra/zkbugs":
-        return Path.cwd().parent / "zkbugs"
+        return zkbugs_root
     if path.startswith("/zkhydra/zkbugs/"):
-        return Path.cwd().parent / "zkbugs" / path.removeprefix("/zkhydra/zkbugs/")
+        return zkbugs_root / path.removeprefix("/zkhydra/zkbugs/")
     if path == "/zkhydra":
         return Path.cwd()
     if path.startswith("/zkhydra/"):
@@ -100,13 +101,14 @@ def compile_command(scratch: Path) -> tuple[list[str] | None, str]:
 def analyzer_input(tool: str, ref_command: list[str] | None,
                    direct_command: list[str] | None,
                    ref_dir: Path, direct_dir: Path,
-                   ref_entrypoint: Path, direct_entrypoint: Path) -> dict:
+                   ref_entrypoint: Path, direct_entrypoint: Path,
+                   zkbugs_root: Path) -> dict:
     if not ref_command or not direct_command:
         return {"confirmation": "unverified", "reason": "missing recorded command"}
     if tool in ARTIFACT_TOOLS:
         suffixes = (".r1cs", ".sym") if tool == "ecneproject" else (".r1cs",)
         for suffix in suffixes:
-            reference = [host_path(item) for item in ref_command if item.endswith(suffix)]
+            reference = [host_path(item, zkbugs_root) for item in ref_command if item.endswith(suffix)]
             direct = [host_path(item) for item in direct_command if item.endswith(suffix)]
             if len(reference) != 1 or len(direct) != 1 or not reference[0].is_file() or not direct[0].is_file():
                 return {"confirmation": "unverified", "reason": f"{suffix} command input is unavailable"}
@@ -118,7 +120,7 @@ def analyzer_input(tool: str, ref_command: list[str] | None,
         return {"confirmation": "artifact_bytes_equal", "reason": "recorded command arguments name byte-identical artifacts"}
     if len(ref_command) < 2 or len(direct_command) < 2:
         return {"confirmation": "unverified", "reason": "source argument missing"}
-    reference, direct = host_path(ref_command[1]), host_path(direct_command[1])
+    reference, direct = host_path(ref_command[1], zkbugs_root), host_path(direct_command[1])
     if reference.resolve() != ref_entrypoint.resolve() or direct.resolve() != direct_entrypoint.resolve():
         return {"confirmation": "unverified", "reason": "command does not name both case entrypoints"}
     if not reference.is_file() or not direct.is_file():
@@ -215,6 +217,7 @@ def main() -> None:
             analyzer_inputs[tool] = analyzer_input(
                 tool, reference_command, direct_command,
                 ref_dir, direct_dir, reference_entrypoint, direct_entrypoint,
+                args.dataset.parent.resolve(),
             )
         ref_compile, ref_compile_source = compile_command(ref_dir / "scratch")
         direct_compile, direct_compile_source = compile_command(direct_dir / "scratch")
