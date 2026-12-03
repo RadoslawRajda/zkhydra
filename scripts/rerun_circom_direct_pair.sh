@@ -9,6 +9,7 @@ fi
 
 REPO="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$REPO"
+COMPOSE=(docker compose -f docker-compose.yml -f docker-compose.local.yml)
 BASE="$1"
 CASE="$2"
 TOOL="$3"
@@ -47,15 +48,25 @@ for name, expected in recorded.items():
 
 # The original zkbugs path reads its local prepared dataset. Check the files
 # represented in the corpus staging against that dataset before repeating.
-prepared = Path('corpora/circom-security/cache/manifest-sources/prepared') / case_name / 'direct'
-run_log = (base / 'corpus' / case_name / 'direct' / 'run.log').read_text()
-match = re.search(re.escape(str(prepared)) + r'/([0-9a-f]{20})/', run_log)
-if not match:
-    raise SystemExit(f'Cannot identify the prepared tree used by {case_name}')
-stage = prepared / match.group(1)
+target_path = base / 'corpus' / case_name / 'direct' / 'target.json'
+target = json.loads(target_path.read_text())
+staging = target.get('staging')
+if staging:
+    tree = staging['tree']
+    stage = Path.cwd() / tree.removeprefix('/zkhydra/') if tree.startswith('/zkhydra/') else Path(tree)
+else:
+    # Compatibility with controlled runs created before structured staging.
+    prepared = Path('corpora/circom-security/cache/manifest-sources/prepared') / case_name / 'direct'
+    run_log = (base / 'corpus' / case_name / 'direct' / 'run.log').read_text()
+    match = re.search(re.escape(str(prepared)) + r'/([0-9a-f]{20})/', run_log)
+    if not match:
+        raise SystemExit(f'Cannot identify the prepared tree used by {case_name}')
+    stage = prepared / match.group(1)
 inventory_path = stage / 'sources.json'
 if not inventory_path.is_file():
     raise SystemExit(f'Missing source inventory: {inventory_path}')
+if staging and hashlib.sha256(inventory_path.read_bytes()).hexdigest() != staging['inventory_sha256']:
+    raise SystemExit(f'Source inventory differs from recorded run: {inventory_path}')
 inventory = json.loads(inventory_path.read_text())
 
 
@@ -107,7 +118,7 @@ printf 'controlled_run=%s\ncase=%s\ntool=%s\nimage_id=%s\ngit_head=%s\njobs=2\nt
   "$BASE" "$CASE" "$TOOL" "$EXPECTED_IMAGE" "$(git rev-parse HEAD)" > "$OUT/run.txt"
 cp "$BASE/source_files_sha256.json" "$OUT/source_files_sha256.json"
 
-docker compose run --rm \
+"${COMPOSE[@]}" run --rm \
   -v "$REPO/zkhydra:/zkhydra/zkhydra" \
   -v "$REPO/../zkbugs:/zkhydra/zkbugs" \
   -e "ZKHYDRA_IMAGE_ID=$EXPECTED_IMAGE" \
@@ -118,7 +129,7 @@ docker compose run --rm \
     --tools "$TOOL" --jobs 2 --timeout 600 --log-file \
     --output "$OUT/zkbugs"
 
-docker compose run --rm \
+"${COMPOSE[@]}" run --rm \
   -v "$REPO/zkhydra:/zkhydra/zkhydra" \
   -v "$REPO/corpora:/zkhydra/corpora" \
   -e "ZKHYDRA_IMAGE_ID=$EXPECTED_IMAGE" \

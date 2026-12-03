@@ -2,12 +2,13 @@
 
 import json
 import os
+import subprocess
 import tempfile
 import unittest
 from pathlib import Path
 from unittest.mock import patch
 
-from zkhydra.core import execute_tools
+from zkhydra.core import execute_tools, precompile_circuit
 from zkhydra.corpus.run import _process_target, _tool_row
 from zkhydra.tools.base import Input, ToolResult, ToolStatus
 
@@ -39,6 +40,23 @@ class _ChdirBrokenTool:
 
 
 class CorpusRunnerTests(unittest.TestCase):
+    def test_precompile_records_actual_command_at_info(self):
+        with tempfile.TemporaryDirectory() as temp:
+            scratch = Path(temp) / "scratch"
+            circuit = Path(temp) / "circuit.circom"
+            circuit.write_text("pragma circom 2.1.6;\n")
+            with patch("zkhydra.core.subprocess.run", return_value=subprocess.CompletedProcess(
+                ["circom"], 1, "", "compile error"
+            )):
+                self.assertIsNone(precompile_circuit(
+                    Input(circuit_dir=temp, circuit_file=str(circuit)), scratch, 17,
+                    compiler_flags=("--r1cs", "--sym"),
+                ))
+            record = json.loads((scratch / "compile.json").read_text())
+            self.assertEqual(record["command"][:4], ["circom", str(circuit), "--r1cs", "--sym"])
+            self.assertEqual(record["status"], "failed")
+            self.assertEqual(record["return_code"], 1)
+
     def test_outcome_keeps_partial_and_indeterminate_results_distinct(self):
         with tempfile.TemporaryDirectory() as temp:
             raw = Path(temp) / "raw.txt"

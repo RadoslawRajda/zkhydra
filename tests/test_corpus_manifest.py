@@ -373,6 +373,13 @@ unavailable = "Fixture tests a direct target only."
         summary = json.loads((output / "summary.json").read_text())
         self.assertEqual(summary["processed"], 2)
         self.assertEqual(summary["errors"], 0)
+        for target in summary["targets"]:
+            staging = target["staging"]
+            inventory = Path(staging["inventory"])
+            self.assertTrue(inventory.is_file())
+            self.assertEqual(hashlib.sha256(inventory.read_bytes()).hexdigest(),
+                             staging["inventory_sha256"])
+            self.assertTrue(Path(staging["entrypoint"]).is_file())
         self.assertEqual(
             {target["target_id"] for target in summary["targets"]},
             {"target-101", "target-102"},

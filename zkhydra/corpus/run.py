@@ -22,8 +22,7 @@ from zkhydra.corpus.manifest import (
     load_manifest,
 )
 from zkhydra.corpus.stage import stage_variant
-from zkhydra.tools.base import Input
-from zkhydra.tools.base import ToolStatus
+from zkhydra.tools.base import Input, ToolStatus
 from zkhydra.utils.logger import setup_logging
 from zkhydra.utils.tools_resolver import resolve_tools
 
@@ -196,6 +195,7 @@ def _process_target(
         "mode": unit["mode"],
         "status": "processed",
         "source": unit["source"],
+        "staging": unit.get("staging"),
         "compiler": unit["compiler"],
         "precompile": compile_status,
         "precompile_log": compile_error,
@@ -242,6 +242,10 @@ def run_corpus(
             input_paths = stage_variant(
                 manifest, cache, case, variant, selected_mode
             )
+            staged_tree = Path(input_paths.codebase).resolve()
+            inventory_path = staged_tree / "sources.json"
+            if not inventory_path.is_file():
+                raise ManifestError(f"{case.name}: missing staged source inventory: {inventory_path}")
             units.append(
                 {
                     "bug_name": f"{case.name}/{selected_mode}",
@@ -249,6 +253,12 @@ def run_corpus(
                     "target_id": variant.target_id,
                     "mode": selected_mode,
                     "input": input_paths,
+                    "staging": {
+                        "tree": str(staged_tree),
+                        "entrypoint": input_paths.circuit_file,
+                        "inventory": str(inventory_path),
+                        "inventory_sha256": _file_sha256(inventory_path),
+                    },
                     "source": {
                         "repository": case.repo,
                         "commit": case.commit,

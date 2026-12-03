@@ -520,12 +520,16 @@ def precompile_circuit(
         *input_paths.link_flags,
     ]
     log_path = scratch_dir / "compile.log"
+    record_path = scratch_dir / "compile.json"
+    record = {"command": cmd, "timeout_seconds": timeout}
     try:
         result = subprocess.run(
             cmd, capture_output=True, text=True, timeout=timeout
         )
     except subprocess.TimeoutExpired:
         log_path.write_text("[circom compile timed out]\n", encoding="utf-8")
+        record.update(status="timeout", return_code=None)
+        record_path.write_text(json.dumps(record, indent=2) + "\n", encoding="utf-8")
         logging.warning(
             "precompile_circuit: timed out for %s", input_paths.circuit_file
         )
@@ -533,6 +537,9 @@ def precompile_circuit(
 
     combined = f"cmd: {shlex.join(cmd)}\n\nstdout:\n{result.stdout}\n\nstderr:\n{result.stderr}\n"
     log_path.write_text(combined, encoding="utf-8")
+    record.update(status="success" if result.returncode == 0 else "failed",
+                  return_code=result.returncode)
+    record_path.write_text(json.dumps(record, indent=2) + "\n", encoding="utf-8")
     if result.returncode != 0:
         logging.warning(
             "precompile_circuit: circom failed for %s (rc=%s)",
