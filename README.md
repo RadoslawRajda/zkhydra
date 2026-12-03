@@ -165,6 +165,23 @@ from four simultaneous tool runs. Set `JOBS` to use another count; both paths
 always receive the same value. Its `run.txt` records the Docker image and
 settings; `source_files_sha256.json` records the mounted source snapshot.
 
+After the run completes, audit the staged source files, logged commands, and
+R1CS/SYM hashes:
+
+```bash
+python3 scripts/audit_circom_shared_sources.py \
+  --run output/circom-security-controlled-<RUN_ID>
+```
+
+For a divergent case/tool pair, repeat the two paths sequentially with the
+same image and 600-second limit. The helper requires a completed controlled
+run and writes a new output directory:
+
+```bash
+./scripts/rerun_circom_direct_pair.sh \
+  output/circom-security-controlled-<RUN_ID> CASE TOOL
+```
+
 Run the other 16 direct cases separately after the controlled comparison
 finishes, so both jobs do not compete for memory. This script defaults to two
 workers because parallel EcneProject/Julia processes approached the Docker
