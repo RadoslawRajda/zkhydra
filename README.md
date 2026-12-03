@@ -231,6 +231,8 @@ runtime, and per-target artifact hashes.
 Historical artifact equality is reported only when both compilation profiles
 are recorded and match; missing or changed profiles stay unresolved. The
 CSV is a compact index into the raw logs.
+The December 2026 controlled-run results and 16-case source review are in
+[the direct evaluation](reports/circom-direct-evaluation.md).
 
 To verify just the compiled circuit inputs against an existing zkbugs run,
 run `scripts/verify_circom_compile_parity.py` inside the Docker image with
