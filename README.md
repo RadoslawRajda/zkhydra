@@ -182,6 +182,11 @@ run and writes a new output directory:
   output/circom-security-controlled-<RUN_ID> CASE TOOL
 ```
 
+When several pairs need repeats, record them in the run's
+`repeats_plan.json` first, then execute that plan serially with
+`./scripts/run_circom_direct_repeats.sh output/circom-security-controlled-<RUN_ID>`.
+Completed trials are preserved in separate output directories.
+
 Run the other 16 direct cases separately after the controlled comparison
 finishes, so both jobs do not compete for memory. This script defaults to two
 workers because parallel EcneProject/Julia processes approached the Docker
