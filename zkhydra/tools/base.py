@@ -33,6 +33,71 @@ EXIT_CODES = {
 }
 
 
+def _linux_tool_process_tree(group_id: int) -> set[int]:
+    """Find tool-group members and their descendants, including new sessions."""
+    proc = Path("/proc")
+    if not proc.is_dir():
+        return set()
+    roots = {group_id}
+    for path in proc.iterdir():
+        if not path.name.isdigit():
+            continue
+        pid = int(path.name)
+        try:
+            if os.getpgid(pid) == group_id:
+                roots.add(pid)
+        except (ProcessLookupError, PermissionError):
+            continue
+    found = set(roots)
+    pending = list(roots)
+    while pending:
+        parent = pending.pop()
+        try:
+            children = (proc / str(parent) / "task" / str(parent) / "children").read_text()
+        except (OSError, ValueError):
+            continue
+        for token in children.split():
+            child = int(token)
+            if child not in found:
+                found.add(child)
+                pending.append(child)
+    return found
+
+
+def _kill_tool_process_tree(process: subprocess.Popen) -> None:
+    """Kill a timed-out wrapper and children, even if a solver calls setsid."""
+    group_id = process.pid  # Popen(start_new_session=True)
+    if Path("/proc").is_dir():
+        try:
+            os.killpg(group_id, signal.SIGSTOP)
+        except ProcessLookupError:
+            pass
+    pids = _linux_tool_process_tree(group_id)
+    groups = {group_id}
+    for pid in pids:
+        try:
+            groups.add(os.getpgid(pid))
+        except (ProcessLookupError, PermissionError):
+            continue
+    own_group = os.getpgrp()
+    for group in groups:
+        if group == own_group:
+            continue
+        try:
+            os.killpg(group, signal.SIGKILL)
+        except ProcessLookupError:
+            pass
+    for pid in pids:
+        if pid == os.getpid():
+            continue
+        try:
+            os.kill(pid, signal.SIGKILL)
+        except ProcessLookupError:
+            pass
+    if process.poll() is None:
+        process.kill()
+
+
 class ToolError(Exception):
     """Exception raised when a tool fails and detected when parsing the output
     in parse_findings()."""
@@ -586,13 +651,9 @@ class AbstractTool(ABC):
                 stdout, stderr = process.communicate(timeout=timeout)
             except subprocess.TimeoutExpired as e:
                 # Wrappers such as run-picus spawn Racket and solver children.
-                # Killing only the wrapper leaves those children consuming CPU
-                # after the timeout and contaminates subsequent measurements.
-                try:
-                    os.killpg(process.pid, signal.SIGKILL)
-                except ProcessLookupError:
-                    if process.poll() is None:
-                        process.kill()
+                # cvc5 may create its own session, so killing only the
+                # wrapper's process group is insufficient.
+                _kill_tool_process_tree(process)
                 try:
                     stdout, stderr = process.communicate(timeout=5)
                 except subprocess.TimeoutExpired:
@@ -647,7 +708,7 @@ class AbstractTool(ABC):
             # Some tools (e.g., circomspect) return non-zero exit codes by design
             # but still produce valid output. Return SUCCESS status so output can be parsed.
             # Manually handle all standard linux exit codes
-            if e.returncode in self.exit_codes:
+            if e.returncode < 0 or e.returncode in self.exit_codes:
                 logging.warning(
                     f"Process for '{self.name}' analysing '{bug_path}' failed with exit code {e.returncode}. "
                     f"Partial output: {stdout}"
