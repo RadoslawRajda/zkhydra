@@ -186,6 +186,13 @@ When several pairs need repeats, record them in the run's
 `repeats_plan.json` first, then execute that plan serially with
 `./scripts/run_circom_direct_repeats.sh output/circom-security-controlled-<RUN_ID>`.
 Completed trials are preserved in separate output directories.
+Summarize every planned pair, including its initial observation and any
+unfinished trial, with:
+
+```bash
+python3 scripts/summarize_circom_direct_repeats.py \
+  --run output/circom-security-controlled-<RUN_ID>
+```
 
 Run the other 16 direct cases separately after the controlled comparison
 finishes, so both jobs do not compete for memory. This script defaults to two
