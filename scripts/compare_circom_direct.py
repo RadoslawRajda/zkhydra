@@ -10,7 +10,9 @@ import csv
 import hashlib
 import json
 import re
+import tomllib
 from collections import Counter
+from functools import cache
 from pathlib import Path
 
 TOOLS = ("circomspect", "circom_civer", "conscs", "picus", "ecneproject", "zkfuzz")
@@ -19,7 +21,56 @@ FIELDS = ("target_id", "mode", "case", "tool", "reference_raw_status", "direct_r
           "reference_findings_count", "direct_findings_count",
           "reference_findings_identity", "direct_findings_identity", "shared_failure",
           "reference_raw_log", "direct_raw_log", "reference_r1cs_sha256", "direct_r1cs_sha256",
-          "reference_sym_sha256", "direct_sym_sha256")
+          "reference_sym_sha256", "direct_sym_sha256", "complete", "incomplete_reasons")
+
+
+def checked_json(path: Path) -> tuple[dict | None, str | None]:
+    if not path.is_file():
+        return None, f"missing {path}"
+    try:
+        value = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError) as exc:
+        return None, f"invalid {path}: {exc}"
+    if not isinstance(value, dict):
+        return None, f"invalid {path}: expected object"
+    return value, None
+
+
+def unique_records(records, key, label):
+    found, issues = {}, []
+    if not isinstance(records, list):
+        return found, [f"{label}: expected list"]
+    for index, record in enumerate(records):
+        if not isinstance(record, dict) or not isinstance(record.get(key), str):
+            issues.append(f"{label}[{index}]: missing {key}")
+            continue
+        name = record[key]
+        if name in found:
+            issues.append(f"{label}: duplicate {name}")
+        else:
+            found[name] = record
+    return found, issues
+
+
+def tool_evidence(root: Path, summary_row: dict | None) -> list[str]:
+    """Require a recorded invocation; completed analyses also need findings JSON."""
+    issues = []
+    if not isinstance(summary_row, dict) or not isinstance(summary_row.get("status"), str):
+        return [f"missing tool summary at {root}"]
+    output, error = checked_json(root / "tool_output.json")
+    if error:
+        issues.append(error)
+    elif output.get("status") not in {"success", "fail", "failed", "timeout"}:
+        issues.append(f"invalid execution status in {root / 'tool_output.json'}")
+    if not (root / "raw.txt").is_file():
+        issues.append(f"missing {root / 'raw.txt'}")
+    if summary_row["status"] == "success":
+        result, error = checked_json(root / "results.json")
+        if error:
+            issues.append(error)
+        elif not isinstance(result.get("findings"), list):
+            issues.append(f"invalid findings in {root / 'results.json'}")
+    return issues
 
 
 def load_json(path: Path):
@@ -147,6 +198,7 @@ def findings(parsed):
     return []
 
 
+@cache
 def digest(path: Path):
     if not path.is_file():
         return ""
@@ -254,24 +306,104 @@ def main():
     ap.add_argument("--reference", type=Path, default=Path("output/zkbugs-run"))
     ap.add_argument("--direct", type=Path, default=Path("output/circom-security-direct"))
     ap.add_argument("--out", type=Path, default=Path("output/circom-security-comparison-new"))
+    ap.add_argument("--manifest", type=Path, default=Path("corpora/circom-security/manifest.toml"))
+    ap.add_argument("--cases", help="Comma-separated explicit shared-case selection")
+    ap.add_argument("--cases-file", type=Path, help="One selected case per line")
+    ap.add_argument("--tools", help="Comma-separated tool selection; defaults to corpus run metadata")
+    ap.add_argument("--allow-extra-cases", action="store_true", help="Compare a selected subset of a larger historical run")
+    ap.add_argument("--verify", action="store_true", help="Exit nonzero when comparison evidence is incomplete")
     args = ap.parse_args()
     ref, direct = args.reference.resolve(), args.direct.resolve()
-    summary = load_json(direct / "summary.json") or {}
-    reference_summary = load_json(ref / "summary.json") or {}
-    reference_targets = {x.get("bug_name"): x for x in reference_summary.get("bugs", [])}
-    targets = {x.get("case"): x for x in summary.get("targets", []) if x.get("case") and x.get("target_id")}
-    common = sorted(set(targets) & {p.name for p in ref.iterdir() if p.is_dir()})
-    if len(common) != 30:
-        raise SystemExit(f"Expected 30 common cases, found {len(common)}: {common}")
+    manifest = tomllib.loads(args.manifest.read_text(encoding="utf-8"))
+    shared = {case["name"]: case for case in manifest["cases"]
+              if case["direct"]["entrypoint"].startswith("zkbugs:")}
+    if args.cases and args.cases_file:
+        ap.error("choose --cases or --cases-file")
+    selected_file = args.cases_file or (ref.parent / "cases.txt")
+    if args.cases:
+        selected = [name.strip() for name in args.cases.split(",") if name.strip()]
+    elif selected_file.is_file():
+        selected = [name.strip() for name in selected_file.read_text().splitlines() if name.strip()]
+    else:
+        selected = list(shared)
+    global_issues = []
+    if len(selected) != len(set(selected)):
+        global_issues.append("duplicate selected case")
+    unknown = sorted(set(selected) - set(shared))
+    if unknown:
+        global_issues.append(f"selection contains unknown shared cases: {unknown}")
+    common = sorted(set(selected) & set(shared))
+    summary, issue = checked_json(direct / "summary.json")
+    if issue:
+        global_issues.append(issue)
+    reference_summary, issue = checked_json(ref / "summary.json")
+    if issue:
+        global_issues.append(issue)
+    summary, reference_summary = summary or {}, reference_summary or {}
+    reference_targets, issues = unique_records(reference_summary.get("bugs"), "bug_name", "reference bugs")
+    global_issues.extend(issues)
+    targets, issues = unique_records(summary.get("targets"), "case", "corpus targets")
+    global_issues.extend(issues)
+    if summary.get("mode") != "direct":
+        global_issues.append(f"corpus mode is {summary.get('mode')!r}, expected direct")
+    if reference_summary.get("mode") != "direct":
+        global_issues.append(f"reference mode is {reference_summary.get('mode')!r}, expected direct")
+    for label, records, run_summary in (("reference", reference_targets, reference_summary),
+                                        ("corpus", targets, summary)):
+        missing = sorted(set(common) - set(records))
+        extras = sorted(set(records) - set(common))
+        if missing:
+            global_issues.append(f"{label} summary missing cases: {missing}")
+        if extras and not args.allow_extra_cases:
+            global_issues.append(f"{label} summary has unexpected cases: {extras}")
+        if not args.allow_extra_cases and run_summary.get("processed") != len(common):
+            global_issues.append(f"{label} processed={run_summary.get('processed')}, expected {len(common)}")
+        if run_summary.get("errors") != 0:
+            global_issues.append(f"{label} errors={run_summary.get('errors')}, expected 0")
+    selected_tools = ([tool.strip() for tool in args.tools.split(",") if tool.strip()]
+                      if args.tools else summary.get("run", {}).get("tools", []))
+    if not selected_tools or len(selected_tools) != len(set(selected_tools)) or set(selected_tools) - set(TOOLS):
+        global_issues.append(f"invalid selected tools: {selected_tools}")
+    selected_tools = [tool for tool in TOOLS if tool in selected_tools]
+    if not selected_tools:
+        # Preserve the expected denominator when run metadata is missing.
+        selected_tools = list(TOOLS)
     rows = []
     for case in common:
-        t = targets[case]
+        t = targets.get(case, {})
         rd, dd = ref / case, direct / case
-        for tool in TOOLS:
+        for tool in selected_tools:
             rr, rn, rc, ri, rl, rdata, rresult = get_tool(rd, tool, False)
             dr, dn, dc, di, dl, ddata, dresult = get_tool(dd, tool, True)
-            dsummary = t.get("tools", {}).get(tool, {})
-            rsummary = reference_targets.get(case, {}).get("tools", {}).get(tool, {})
+            dtools = t.get("tools") if isinstance(t.get("tools"), dict) else {}
+            rtarget = reference_targets.get(case, {})
+            rtools = rtarget.get("tools") if isinstance(rtarget.get("tools"), dict) else {}
+            dsummary = dtools.get(tool, {})
+            rsummary = rtools.get(tool, {})
+            if not isinstance(dsummary, dict):
+                dsummary = {}
+            if not isinstance(rsummary, dict):
+                rsummary = {}
+            reasons = []
+            if tool not in dtools:
+                reasons.append(f"corpus summary missing {case}/{tool}")
+            if tool not in rtools:
+                reasons.append(f"reference summary missing {case}/{tool}")
+            if t.get("mode") != "direct" or reference_targets.get(case, {}).get("mode") != "direct":
+                reasons.append(f"{case}: target mode is not direct")
+            if t.get("target_id") != shared[case]["direct"]["target_id"]:
+                reasons.append(f"{case}: target_id differs from manifest")
+            for label, root, record in (("reference", rd / tool, rsummary),
+                                        ("corpus", dd / "direct" / tool, dsummary)):
+                reasons.extend(f"{label}: {reason}" for reason in tool_evidence(root, record))
+            target_record, target_issue = checked_json(dd / "direct" / "target.json")
+            if target_issue:
+                reasons.append(target_issue)
+            elif (target_record.get("case"), target_record.get("mode"), target_record.get("target_id")) != (
+                case, "direct", shared[case]["direct"]["target_id"]):
+                reasons.append(f"{case}: invalid corpus target record identity")
+            elif tool not in target_record.get("tools", {}):
+                reasons.append(f"{case}: target record missing {tool}")
             # Match the benchmark's reported finding counts; retain normalized
             # finding objects separately so parser diagnostic/count discrepancies
             # remain inspectable.
@@ -298,7 +430,7 @@ def main():
             shared_failure = is_shared_failure(rs, ds)
             def filehash(path): return digest(path)
             row = {
-                "target_id": t["target_id"], "mode": "direct", "case": case, "tool": tool,
+                "target_id": shared[case]["direct"]["target_id"], "mode": "direct", "case": case, "tool": tool,
                 "reference_raw_status": rr, "direct_raw_status": dr,
                 "reference_status": rn, "direct_status": dn,
                 "reference_semantic_status": rs, "direct_semantic_status": ds,
@@ -311,21 +443,27 @@ def main():
                 "direct_r1cs_sha256": filehash(dd / "direct" / "scratch" / "circuit.r1cs"),
                 "reference_sym_sha256": filehash(rd / "scratch" / "circuit.sym"),
                 "direct_sym_sha256": filehash(dd / "direct" / "scratch" / "circuit.sym"),
+                "complete": not reasons and not global_issues,
+                "incomplete_reasons": reasons,
             }
             rows.append(row)
     args.out.mkdir(parents=True, exist_ok=True)
     (args.out / "comparison.json").write_text(json.dumps(rows, indent=2, ensure_ascii=False) + "\n")
     with (args.out / "comparison.csv").open("w", newline="", encoding="utf-8") as f:
-        w = csv.DictWriter(f, fieldnames=FIELDS); w.writeheader(); w.writerows(rows)
-    cells = sum(r["reference_status"] == r["direct_status"] and r["reference_findings_count"] == r["direct_findings_count"] for r in rows)
+        w = csv.DictWriter(f, fieldnames=FIELDS)
+        w.writeheader()
+        w.writerows(rows)
+    cells = sum(r["complete"] and r["reference_status"] == r["direct_status"] and r["reference_findings_count"] == r["direct_findings_count"] for r in rows)
     # Case-level equality computed explicitly to avoid relying on incidental ordering.
     by_case = {c: [r for r in rows if r["case"] == c] for c in common}
-    identical_cases = sum(all(x["reference_status"] == x["direct_status"] and x["reference_findings_count"] == x["direct_findings_count"] for x in by_case[c]) for c in common)
-    r1cs_equal = sum(bool(by_case[c][0]["reference_r1cs_sha256"]) and by_case[c][0]["reference_r1cs_sha256"] == by_case[c][0]["direct_r1cs_sha256"] for c in common)
-    sym_equal = sum(bool(by_case[c][0]["reference_sym_sha256"]) and by_case[c][0]["reference_sym_sha256"] == by_case[c][0]["direct_sym_sha256"] for c in common)
+    identical_cases = sum(all(x["complete"] and x["reference_status"] == x["direct_status"] and x["reference_findings_count"] == x["direct_findings_count"] for x in by_case[c]) for c in common)
+    r1cs_equal = sum(all(x["complete"] for x in by_case[c]) and bool(by_case[c][0]["reference_r1cs_sha256"]) and by_case[c][0]["reference_r1cs_sha256"] == by_case[c][0]["direct_r1cs_sha256"] for c in common)
+    sym_equal = sum(all(x["complete"] for x in by_case[c]) and bool(by_case[c][0]["reference_sym_sha256"]) and by_case[c][0]["reference_sym_sha256"] == by_case[c][0]["direct_sym_sha256"] for c in common)
     identity_differences = []
     anchor_differences = []
     for r in rows:
+        if not r["complete"]:
+            continue
         rf = substantive_findings(r["reference_findings_identity"])
         df = substantive_findings(r["direct_findings_identity"])
         if rf != df:
@@ -340,15 +478,18 @@ def main():
         if ambiguous_filenames(substantive_findings(r["reference_findings_identity"]))
         or ambiguous_filenames(substantive_findings(r["direct_findings_identity"]))
     ]
-    semantic_text = lambda counts: ", ".join(f"{k}={counts[k]}" for k in sorted(counts))
+    def semantic_text(counts):
+        return ", ".join(f"{k}={counts[k]}" for k in sorted(counts))
     diagnostic_examples = ", ".join(f"{r['target_id']}/{r['tool']}" for r in diagnostic_cells[:8]) or "none"
     lines = [
         "# Direct comparison",
         "",
         f"Reference: `{ref}`; corpus: `{direct}`.",
-        f"Cases: {len(common)}; tool cells: {len(rows)} (expected 30 × 6).",
+        f"Cases: {len(common)}; tool cells: {len(rows)} (expected {len(common)} × {len(selected_tools)}).",
+        f"Complete tool cells: {sum(r['complete'] for r in rows)}/{len(rows)}.",
+        f"Incomplete comparison: {'yes' if global_issues or any(not r['complete'] for r in rows) else 'no'}.",
         f"Cells matching normalized status and findings count: {cells}/{len(rows)}.",
-        f"Cases matching across all six tools: {identical_cases}/{len(common)}.",
+        f"Cases matching across all selected tools: {identical_cases}/{len(common)}.",
         f"Cases with byte-identical available R1CS: {r1cs_equal}/{len(common)}; "
         f"SYM: {sym_equal}/{len(common)}.",
         "Finding class/location mismatches (excluding execution diagnostics "
@@ -385,8 +526,15 @@ def main():
     if anchor_differences:
         lines += ["", "| target_id | case | tool | reference finding classes | direct finding classes |", "|---|---|---|---:|---:|"]
         lines += [f"| {r['target_id']} | {r['case']} | {r['tool']} | {rn} | {dn} |" for r, rn, dn in anchor_differences]
+    if global_issues or any(not row["complete"] for row in rows):
+        lines += ["", "## Incomplete evidence", ""]
+        lines += [f"- {issue}" for issue in global_issues]
+        for row in rows:
+            lines += [f"- {row['case']}/{row['tool']}: {issue}" for issue in row["incomplete_reasons"]]
     (args.out / "README.md").write_text("\n".join(lines) + "\n", encoding="utf-8")
     print(f"Wrote {len(rows)} rows for {len(common)} cases to {args.out}")
+    if args.verify and (global_issues or any(not row["complete"] for row in rows)):
+        raise SystemExit(2)
 
 
 if __name__ == "__main__":

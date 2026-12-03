@@ -1,5 +1,9 @@
 """Focused semantics tests for historical direct-run comparisons."""
 
+import json
+import subprocess
+import sys
+import tempfile
 import unittest
 from pathlib import Path
 
@@ -156,3 +160,124 @@ class SemanticStatusTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class ComparisonCompletenessTests(unittest.TestCase):
+    def setUp(self):
+        self.temp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.temp.cleanup)
+        self.root = Path(self.temp.name)
+        self.reference = self.root / "zkbugs"
+        self.direct = self.root / "corpus"
+        self.out = self.root / "comparison"
+        self.case = "sample"
+        self.tool = "circomspect"
+        self.manifest = self.root / "manifest.toml"
+        self.manifest.write_text(
+            '[[cases]]\nname = "sample"\n[cases.direct]\n'
+            'target_id = "target-001"\nentrypoint = "zkbugs:sample.circom"\n'
+        )
+        self.write(self.reference / "summary.json", {
+            "mode": "direct", "processed": 1, "errors": 0,
+            "bugs": [{"bug_name": self.case, "mode": "direct", "status": "processed",
+                      "tools": {self.tool: {"status": "success", "findings_count": 0}}}],
+        })
+        self.write(self.direct / "summary.json", {
+            "mode": "direct", "processed": 1, "errors": 0,
+            "run": {"tools": [self.tool]},
+            "targets": [{"case": self.case, "target_id": "target-001", "mode": "direct",
+                         "status": "processed", "tools": {self.tool: {"status": "success", "findings_count": 0}}}],
+        })
+        self.write(self.direct / self.case / "direct" / "target.json", {
+            "case": self.case, "target_id": "target-001", "mode": "direct",
+            "tools": {self.tool: {"status": "success", "findings_count": 0}},
+        })
+        for root in self.tool_roots():
+            self.write(root / "tool_output.json", {"status": "success"})
+            self.write(root / "results.json", {"status": "no_bugs", "findings": []})
+            (root / "raw.txt").write_text("no issues\n")
+
+    @staticmethod
+    def write(path, value):
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(json.dumps(value))
+
+    def tool_roots(self):
+        return (self.reference / self.case / self.tool,
+                self.direct / self.case / "direct" / self.tool)
+
+    def compare(self):
+        script = Path(__file__).resolve().parents[1] / "scripts/compare_circom_direct.py"
+        command = [sys.executable, str(script), "--reference", str(self.reference),
+                   "--direct", str(self.direct), "--out", str(self.out),
+                   "--manifest", str(self.manifest), "--cases", self.case,
+                   "--tools", self.tool, "--verify"]
+        result = subprocess.run(command, capture_output=True, text=True)
+        rows = json.loads((self.out / "comparison.json").read_text())
+        return result, rows
+
+    def test_complete_one_by_one(self):
+        result, rows = self.compare()
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertTrue(rows[0]["complete"])
+        self.assertIn("1/1", (self.out / "README.md").read_text())
+
+    def test_missing_tool_on_both_sides_is_incomplete(self):
+        for root in self.tool_roots():
+            (root / "tool_output.json").unlink()
+        result, rows = self.compare()
+        self.assertEqual(result.returncode, 2)
+        self.assertFalse(rows[0]["complete"])
+        self.assertIn("reference:", str(rows[0]["incomplete_reasons"]))
+        self.assertIn("corpus:", str(rows[0]["incomplete_reasons"]))
+        self.assertIn("0/1", (self.out / "README.md").read_text())
+
+    def test_missing_summary_cell_on_both_sides_is_incomplete(self):
+        for path, key in ((self.reference / "summary.json", "bugs"),
+                          (self.direct / "summary.json", "targets")):
+            summary = json.loads(path.read_text())
+            summary[key][0]["tools"] = {}
+            self.write(path, summary)
+        result, rows = self.compare()
+        self.assertEqual(result.returncode, 2)
+        self.assertFalse(rows[0]["complete"])
+        self.assertIn("summary missing", str(rows[0]["incomplete_reasons"]))
+
+    def test_corrupt_required_json_is_incomplete(self):
+        (self.tool_roots()[1] / "tool_output.json").write_text("{")
+        result, rows = self.compare()
+        self.assertEqual(result.returncode, 2)
+        self.assertIn("invalid", str(rows[0]["incomplete_reasons"]))
+
+    def test_duplicate_target_record_is_incomplete(self):
+        path = self.direct / "summary.json"
+        summary = json.loads(path.read_text())
+        summary["targets"].append(summary["targets"][0])
+        self.write(path, summary)
+        result, rows = self.compare()
+        self.assertEqual(result.returncode, 2)
+        self.assertFalse(rows[0]["complete"])
+        self.assertIn("duplicate", (self.out / "README.md").read_text())
+
+    def test_wrong_mode_is_incomplete(self):
+        summary = json.loads((self.reference / "summary.json").read_text())
+        summary["mode"] = "original"
+        self.write(self.reference / "summary.json", summary)
+        result, rows = self.compare()
+        self.assertEqual(result.returncode, 2)
+        self.assertFalse(rows[0]["complete"])
+        self.assertIn("reference mode", (self.out / "README.md").read_text())
+
+    def test_recorded_shared_timeout_needs_no_results_json(self):
+        for root in self.tool_roots():
+            (root / "results.json").unlink()
+            self.write(root / "tool_output.json", {"status": "timeout", "msg": "[Timed out]"})
+        for path, key in ((self.reference / "summary.json", "bugs"),
+                          (self.direct / "summary.json", "targets")):
+            summary = json.loads(path.read_text())
+            summary[key][0]["tools"][self.tool]["status"] = "timeout"
+            self.write(path, summary)
+        result, rows = self.compare()
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertTrue(rows[0]["complete"])
+        self.assertEqual(rows[0]["reference_semantic_status"], "timeout")
