@@ -457,8 +457,9 @@ def main():
     # Case-level equality computed explicitly to avoid relying on incidental ordering.
     by_case = {c: [r for r in rows if r["case"] == c] for c in common}
     identical_cases = sum(all(x["complete"] and x["reference_status"] == x["direct_status"] and x["reference_findings_count"] == x["direct_findings_count"] for x in by_case[c]) for c in common)
-    r1cs_equal = sum(all(x["complete"] for x in by_case[c]) and bool(by_case[c][0]["reference_r1cs_sha256"]) and by_case[c][0]["reference_r1cs_sha256"] == by_case[c][0]["direct_r1cs_sha256"] for c in common)
-    sym_equal = sum(all(x["complete"] for x in by_case[c]) and bool(by_case[c][0]["reference_sym_sha256"]) and by_case[c][0]["reference_sym_sha256"] == by_case[c][0]["direct_sym_sha256"] for c in common)
+    # Artifact equality is independent of whether every analyzer record exists.
+    r1cs_equal = sum(bool(by_case[c][0]["reference_r1cs_sha256"]) and by_case[c][0]["reference_r1cs_sha256"] == by_case[c][0]["direct_r1cs_sha256"] for c in common)
+    sym_equal = sum(bool(by_case[c][0]["reference_sym_sha256"]) and by_case[c][0]["reference_sym_sha256"] == by_case[c][0]["direct_sym_sha256"] for c in common)
     identity_differences = []
     anchor_differences = []
     for r in rows:
@@ -470,13 +471,14 @@ def main():
             identity_differences.append((r, len(rf), len(df)))
         if finding_anchors(rf) != finding_anchors(df):
             anchor_differences.append((r, len(finding_anchors(rf)), len(finding_anchors(df))))
-    ref_semantic = Counter(r["reference_semantic_status"] for r in rows)
-    direct_semantic = Counter(r["direct_semantic_status"] for r in rows)
-    diagnostic_cells = [r for r in rows if "diagnostic_only" in (r["reference_semantic_status"], r["direct_semantic_status"])]
+    ref_semantic = Counter(r["reference_semantic_status"] if r["complete"] else "incomplete" for r in rows)
+    direct_semantic = Counter(r["direct_semantic_status"] if r["complete"] else "incomplete" for r in rows)
+    diagnostic_cells = [r for r in rows if r["complete"] and "diagnostic_only" in (r["reference_semantic_status"], r["direct_semantic_status"])]
     ambiguous_cells = [
         r for r in rows
-        if ambiguous_filenames(substantive_findings(r["reference_findings_identity"]))
+        if r["complete"] and (ambiguous_filenames(substantive_findings(r["reference_findings_identity"]))
         or ambiguous_filenames(substantive_findings(r["direct_findings_identity"]))
+        )
     ]
     def semantic_text(counts):
         return ", ".join(f"{k}={counts[k]}" for k in sorted(counts))

@@ -551,6 +551,8 @@ def precompile_circuit(
     r1cs = next(iter(scratch_dir.glob("*.r1cs")), None)
     sym = next(iter(scratch_dir.glob("*.sym")), None)
     if r1cs is None or sym is None:
+        record["status"] = "artifact_missing"
+        record_path.write_text(json.dumps(record, indent=2) + "\n", encoding="utf-8")
         logging.warning(
             "precompile_circuit: r1cs/sym missing in %s", scratch_dir
         )

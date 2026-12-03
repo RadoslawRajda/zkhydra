@@ -223,6 +223,11 @@ class ComparisonCompletenessTests(unittest.TestCase):
         self.assertIn("1/1", (self.out / "README.md").read_text())
 
     def test_missing_tool_on_both_sides_is_incomplete(self):
+        for side in (self.reference, self.direct / self.case / "direct"):
+            scratch = side / (self.case if side == self.reference else "") / "scratch"
+            scratch.mkdir(parents=True, exist_ok=True)
+            (scratch / "circuit.r1cs").write_bytes(b"same-r1cs")
+            (scratch / "circuit.sym").write_bytes(b"same-sym")
         for root in self.tool_roots():
             (root / "tool_output.json").unlink()
         result, rows = self.compare()
@@ -231,6 +236,8 @@ class ComparisonCompletenessTests(unittest.TestCase):
         self.assertIn("reference:", str(rows[0]["incomplete_reasons"]))
         self.assertIn("corpus:", str(rows[0]["incomplete_reasons"]))
         self.assertIn("0/1", (self.out / "README.md").read_text())
+        self.assertIn("byte-identical available R1CS: 1/1", (self.out / "README.md").read_text())
+        self.assertIn("incomplete=1", (self.out / "README.md").read_text())
 
     def test_missing_summary_cell_on_both_sides_is_incomplete(self):
         for path, key in ((self.reference / "summary.json", "bugs"),
