@@ -48,6 +48,17 @@ class SemanticStatusTests(unittest.TestCase):
             "partial_with_findings",
         )
 
+    def test_picus_cannot_determine_is_indeterminate(self):
+        raw = "Cannot determine whether the circuit is properly constrained"
+        self.assertEqual(
+            semantic_status(
+                "failed", {"status": "error", "findings": []},
+                {"status": "success"}, explicit_outcome="tool_error", raw_text=raw,
+            ),
+            "indeterminate",
+        )
+        self.assertTrue(is_shared_failure("indeterminate", "indeterminate"))
+
     def test_compile_error_from_compile_log_is_separated(self):
         output = {"status": "failed", "msg": "previous errors were found"}
         self.assertEqual(

@@ -79,6 +79,10 @@ def status(raw, parsed, tool_output):
 
 def semantic_status(raw_status, result, tool_output, explicit_outcome=None, raw_text="", compile_text=""):
     """Classify what happened, separate from the historical summary status."""
+    # Picus may exit cleanly while explicitly declining to decide. Preserve
+    # that distinct non-result even when the runner recorded tool_error.
+    if "cannot determine whether the circuit is properly constrained" in raw_text.lower():
+        return "indeterminate"
     # Civer can report a real violation while leaving another component
     # unverified. Its process and corpus summary both say success in that
     # situation, so read the component count before the explicit outcome.
@@ -97,6 +101,7 @@ def semantic_status(raw_status, result, tool_output, explicit_outcome=None, raw_
         "completed_without_findings": "completed_without_findings",
         "diagnostic_only": "diagnostic_only", "compile_error": "compile_error",
         "partial_with_findings": "partial_with_findings",
+        "indeterminate": "indeterminate",
     }
     if outcome in outcome_map:
         return outcome_map[outcome]
@@ -239,7 +244,7 @@ def ambiguous_filenames(items):
 def is_shared_failure(reference_semantic, direct_semantic):
     failures = {
         "input_error", "unsupported_profile", "tool_error", "timeout",
-        "diagnostic_only", "compile_error",
+        "diagnostic_only", "compile_error", "indeterminate",
     }
     return reference_semantic == direct_semantic and reference_semantic in failures
 
@@ -374,6 +379,7 @@ def main():
         "substantive identity comparisons; other findings retain their categories. "
         "A Civer finding with internally timed-out components is marked "
         "partial_with_findings rather than a complete analysis. "
+        "Picus's explicit inability to decide is marked indeterminate. "
         "The CSV and JSON retain all cells and full standardized finding payloads.",
     ]
     if anchor_differences:
