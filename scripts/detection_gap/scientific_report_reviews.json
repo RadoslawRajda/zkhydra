@@ -1,0 +1,40 @@
+[
+  {
+    "case_id": "veridise_kyt_signature_verification_fails_nonzero_hash",
+    "tool": "circomspect",
+    "mode": "direct",
+    "version": "vulnerable",
+    "raw_sha256": "a50d406153b0d981f1df1d56a8db13482397583eee23b9794c6b203d6521a1b0",
+    "generated_witness_rejected": "no",
+    "reason": "The completed source checker reports no issues."
+  },
+  {
+    "case_id": "veridise_kyt_signature_verification_fails_nonzero_hash",
+    "tool": "circomspect",
+    "mode": "original",
+    "version": "vulnerable",
+    "raw_sha256": "a50d406153b0d981f1df1d56a8db13482397583eee23b9794c6b203d6521a1b0",
+    "generated_witness_rejected": "no",
+    "reason": "The completed source checker reports no issues."
+  },
+  {
+    "case_id": "veridise_kyt_signature_verification_fails_nonzero_hash",
+    "tool": "picus",
+    "mode": "direct",
+    "version": "vulnerable",
+    "raw_sha256": "1b24624a94a64bfbfdbd97d6aa16711c91d92a9fac418dabbbd8b30e1aabc938",
+    "generated_witness_rejected": "no",
+    "valid_input_no_assignment": "no",
+    "reason": "The complete native report contains the output-uniqueness verdict and exit status."
+  },
+  {
+    "case_id": "veridise_kyt_signature_verification_fails_nonzero_hash",
+    "tool": "picus",
+    "mode": "original",
+    "version": "vulnerable",
+    "raw_sha256": "1b24624a94a64bfbfdbd97d6aa16711c91d92a9fac418dabbbd8b30e1aabc938",
+    "generated_witness_rejected": "no",
+    "valid_input_no_assignment": "no",
+    "reason": "The complete native report contains the output-uniqueness verdict and exit status."
+  }
+]
