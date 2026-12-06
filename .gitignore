@@ -221,4 +221,4 @@ __marimo__/
 .DS_Store
 
 # Local immutable run snapshot (see docs/01_data_schema.md)
-/data/raw/
+/data/raw
