@@ -174,3 +174,9 @@ Alternatives: a simple random 15-case sample would not ensure manual-case covera
 Results impact: none on the main study. The pack contains no labels, findings, or class aggregates and does not change hypotheses, primary labels, or conclusions. Oversampling means the sample must not be interpreted as a population-representative estimate. Any subsequent comparison needs its own analysis plan and timing record.
 
 Reversibility: the validation directory and this decision/progress entry can be removed without changing main-study artifacts. Regeneration is explicit; unexpected source populations fail rather than silently changing the design.
+
+## 2026-12-06 — Bounded patched-control pilot
+
+Decision: retain `not_run` for the two assessed Privacy Pools patched candidates and select zero validated controls. The English [feasibility report](../reports/detection-gap/patched-control-pilot-feasibility.md) records local immutable revisions, source comparison, dependency checks and case-specific blockers; the earlier Telepathy `not_run` decisions remain. The direct wrappers name a removed template, and although the original entrypoint retains its interface, the fix changes the comparator's range and zero behavior. Equivalent interpretation and expected behavior have not been demonstrated.
+
+Alternatives: rename the direct template, run the full original without a domain and witness check, or treat a reported remediation as a control. Each would leave comparability or the intended behavior unverified. No analyzer, compiler or witness tool ran; no false-alarm judgment, patched run row, or aggregate follows. This bounded result does not rule out a future control. A later study can validate paired witnesses, boundary behavior and runtime with recorded provenance before running relevant tools, without changing baseline evidence.
