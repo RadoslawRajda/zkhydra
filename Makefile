@@ -1,4 +1,4 @@
-.PHONY: format lint check test clean install-hooks help
+.PHONY: all prereg-check format lint check test clean install-hooks help
 
 help:  ## Show this help message
 	@echo 'Usage: make [target]'
@@ -27,7 +27,13 @@ check:  ## Check code without making changes
 	@uv run isort zkhydra/ --check-only --profile black
 	@echo "✅ All checks passed!"
 
-all: format lint  ## Format and lint code (recommended)
+prereg-check:  ## Enforce the preregistration artifact and hypothesis freeze gate
+	@sh scripts/check_prereg.sh
+
+# Keep this gate in the recipe: parallel prerequisites could run before it.
+all:  ## Check preregistration, then format and lint code
+	@sh scripts/check_prereg.sh
+	@$(MAKE) format lint
 	@echo "✅ Code is formatted and linted!"
 
 install-hooks:  ## Install pre-commit git hooks
