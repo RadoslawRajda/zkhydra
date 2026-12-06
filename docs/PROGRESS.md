@@ -1,4 +1,32 @@
-# Thesis progress
+# Postęp analizy dyplomowej
+
+## Stan faz
+
+- **Faza 0 — ukończona:** audyt repozytorium i środowiska, manifest 46 przypadków oraz niezmienna migawka danych surowych poza Git. [Audyt](00_audit.md), [środowisko](05_environment.md).
+- **Faza 1 — ukończona:** 1104 klucze w [rejestrze](../results/runs.csv) i rozliczenie pełnych kanonicznych przebiegów. Original ma 258 zapisanych wyników narzędzi, 12 skrótów na wspólnej kompilacji i 6 niedostępnych jednostek SignFp; nie są to pominięte wyniki negatywne.
+- **Faza 2 — ukończona:** dwie końcowe oceny agentowe v5, rozstrzygnięte rozbieżności, kappa z przedziałami, 29 sklasyfikowanych i 17 `UNVERIFIED`; opcjonalna próba ludzka jest przygotowana, lecz nie oceniona. [Etykiety](label_adjudication.md).
+- **Faza 3 — ukończona:** sprawdzone hipotezy zamrożono tagiem `hypotheses-frozen` na `6fb039c2ebc30a3bdb5421514c5604719c71067a`; bramka sprawdza przodka i bajty pliku.
+- **Faza 4 — ukończona:** 331 decyzji pierwotnych, zapieczętowana niezależna próba 83 wierszy i 11 rozstrzygniętych różnic. [Końcowy rejestr](../results/runs_final.csv) ma 1104 klucze, a obie oceny i uzasadnienia są zachowane. [Kontrola](independent_detection_review.md).
+- **Faza 5 — ukończona z ograniczeniami:** tabele rodzin/metod/narzędzi, przedziały Wilsona, awarie, porównania trybów, komplementarność, reprezentatywność i jawnie eksploracyjny scenariusz SoK są w [wynikach](../results/phase5). Wykresy są w [figures/phase5](../figures/phase5). Hipotezy P1–P3 i P8 pozostają nierozstrzygnięte, P4 bez testowalnego wejścia, P5–P7 potwierdzone w badanym zakresie. Nie ma zweryfikowanej kontroli poprawionej.
+- **Faza 6 — ukończona:** cztery źródłowo udokumentowane [studia przypadku](case_studies/SELECTION.md) z odniesieniem do surowych wyników.
+- **Faza 7 — weryfikacja końcowa:** polski raport i jego generator, angielski README oraz odtwarzanie `make all` są przygotowane. Trwa niezależna weryfikacja, po której należy sprawdzić czysty checkout, utworzyć tag `analysis-final` i podjąć próbę push bez zmiany gałęzi bazowych.
+
+## Pochodzenie i decyzje
+
+- Baza: `feat/blockchain-corpus@2c632bd2075f5da0add93a98044295eadf9816ee`; nazwa `blockchain-corpus` w zleceniu odnosi się do tej istniejącej gałęzi. Integracja: `thesis/detection-gap-analysis`. `develop` i baza pozostały nietknięte.
+- Surowa migawka `data/raw` jest lokalna, tylko do odczytu i poza Git. Jej pełny `SHA256SUMS` obejmuje 5059 plików. Powielenie APFS w worktree nie jest kopią poza komputerem. [Instrukcja odtwarzania](../README.md).
+- Wyniki śledzone w Git obejmują rejestry [normalny](../results/runs.csv) i [końcowy](../results/runs_final.csv), [punkty operacyjne](../results/operability), [naukowe](../results/scientific), [tabele](../results/phase5) i [wykresy](../figures/phase5). Dawne przebiegi i odrzucone próby etykiet pozostają w historii, nie są domieszane do analizy.
+- [DECISIONS](DECISIONS.md) zapisuje wybory i ich odwracalność; [DEVIATIONS](DEVIATIONS.md) zachowuje incydenty ślepego etykietowania i ograniczenia przebiegów. Wspólne Git object store jest ograniczeniem izolacji rzadkich worktree.
+
+## Pozostałe ryzyka i następne kroki
+
+- Sprawdzić końcowy raport i tabelę po korekcie wiersza SoK F, uruchomić odtwarzanie na czystym checkout i niezależną kontrolę liczb oraz linków. Nie zmieniać zamrożonych hipotez ani surowej migawki.
+- Brak zweryfikowanych kontroli poprawionych, powtórzeń fuzzingu, pełnych wersji części binariów i centralnego ziarna pozostaje ograniczeniem badania; [otwarte pytania](../OPEN_QUESTIONS.md) opisują osobne eksperymenty.
+- Po raporcie weryfikatora utworzyć tag `analysis-final` i spróbować wypchnąć nową gałąź/tag bez force i bez zmian bazowych.
+
+## Historia prac i kontroli
+
+Poniższe wpisy zachowują stan w chwili ich sporządzenia; aktualny status jest podany wyżej.
 
 ## 2026-12-06 — SoK assumption-column correction
 
@@ -9,30 +37,6 @@ The F row has no empirical benchmark observations. Its Wilson fields are now bla
 The analysis branch joins all eight frozen predictions to their evidence-specific endpoint JSON, rejects scientific outputs built from a different final-run SHA-256, and lists explicit contradictions. The SoK comparison uses a disjoint 141-finding partition, 120 mapped and 21 unmapped; its weighted ranges are exploratory transport scenarios, not real-world detection estimates. Focused tests pass. Final counts and the P8 narrative must be regenerated after independent run adjudication is reconciled; no frozen hypothesis, case label, or raw artifact was changed.
 
 After the independent 83-row review and six decision changes were merged, the final-run table was replayed at SHA-256 `534a8277eee9fb49f3e29e5ad12473c8c69f976a4d9f95a5027f8a2669538d4a`. P8 remains inconclusive on 234 attempted full-project pairs. The analysis now emits 18 tables, including explicit family status counts, failure taxonomy and strict tool signatures, plus four deterministic PNG/PDF figures in `figures/phase5`. `make all` and `reproduce.py --verify-only` passed with the full immutable snapshot. The final generated artifacts are staged for integration review.
-
-## Phase status
-
-- Phase 0: integration branch and audit environment bootstrapped; prior audit and normalization history imported. Case manifest has 46 records and no vulnerability labels.
-- Phase 1: normalized 1,104 keys with explicit completeness and not-run reasons, independent grid/provenance validation, and real-output parser tests. The selected original accounts for 258 recorded outputs, 12 shared-compile short-circuits and six unavailable inputs; the central baseline seed is unknown, while per-execution zkFuzz seeds are recovered where recorded.
-- Phase 2: the blind rating and case-label adjudication are complete for the 46 cases. The optional human-validation pack is prepared. [Case-label adjudication and inter-rater agreement](label_adjudication.md)
-- Phase 3: reviewed hypotheses are frozen at the `hypotheses-frozen` tag on integration commit `6fb039c2ebc30a3bdb5421514c5604719c71067a`. The preregistration gate checks ancestry and frozen bytes.
-- Phase 4: detection criteria and proposal mechanics are merged. Final case metadata is committed. Run adjudication remains pending.
-- Phase 5: the pipeline accepts the committed case metadata and the 46-case source split, keeps unverified labels in the corpus accounting, and uses explicit patched-control validation. Tests exercise the committed schema with synthetic run outcomes and generate pipeline tables only with synthetic labels and outcomes. Actual analysis awaits `results/runs_final.csv`. Phases 6–7 remain pending.
-
-## References and decisions
-
-- Corpus base: `feat/blockchain-corpus` at `2c632bd2075f5da0add93a98044295eadf9816ee`; the requested `blockchain-corpus` name refers to this existing branch.
-- Integration: `thesis/detection-gap-analysis`, initially based on that exact commit. Audit child: `analysis/repo-audit-and-environment`.
-- Prior work imported with a merge from `research/detection-gap-normalization` at `0893c25ea0c41a33332db4bbe100959551b4ff11`; independent blind labels remain on `research/detection-gap-blind-labels-clean` at `00a038993da586e04e858d2c2fb26d78c8a437cf` and have not been merged.
-- Raw data: primary `data/raw` is a read-only snapshot with `SHA256SUMS`; audit worktree holds a read-only APFS clone. Neither snapshot is tracked in Git. Case scope follows manifest availability and original entrypoint; patch availability is a documented candidate reference, not a validated patched control.
-- Tracked results contain `results/runs.csv`; the audit worktree has no other results files or figures. This filename inventory does not establish that aggregates are absent elsewhere in external or ignored data.
-
-## Open risks and next actions
-
-- Preserve the `hypotheses-frozen` tag and preregistration gate; see `scripts/PREREGISTRATION.md` for reserved output paths and enforcement limits.
-- Verify raw checksums and normalization provenance; preserve run failures as data. The legacy interruption cause is unknown because its logs are absent, while the newer complete run removes the need to rerun missing legacy units.
-- Complete run adjudication, analysis, reporting and verification.
-- No push has been attempted. Keep the primary dirty worktree, corpus and base branches unchanged.
 
 ## Preregistration gate verification
 

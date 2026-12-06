@@ -1,21 +1,29 @@
-# Deviations
+# Odstępstwa i incydenty ślepej oceny
 
-## Discarded blind-rater and tool-documentation incidents
+## Odrzucone próby etykietowania i dokumentacji narzędzi
 
-- **Rater A:** A general search for an official audit returned an unsolicited zkbugs evaluation snippet containing case identifiers, vulnerability classifications or root causes, and tool-result status. The evaluation page was not opened. Draft labels were uncommitted and discarded.
-- **Rater B:** A general search preview showed a secondary article's aggregate detection mention and a link to a zkbugs tools-evaluation page. No page was opened, and no labels CSV or commit was produced. The attempt was discarded.
-- **Tool-documentation agent:** An overly broad local read or search displayed case names and a fragment of an external result summary. Its document was committed at `analysis/tool-documentation-research@682c7fb`; the branch is quarantined, unmerged, and not used for hypotheses.
+- **Pierwsza próba ratera A:** ogólne wyszukiwanie oficjalnego audytu pokazało nieproszone streszczenie oceny zkbugs z identyfikatorami, klasami lub stanami wyników narzędzi. Strony oceny nie otwarto; robocze etykiety usunięto i nie wykorzystano.
+- **Pierwsza próba ratera B:** podgląd wyszukiwania pokazał wzmiankę o zagregowanej detekcji oraz odsyłacz do oceny narzędzi zkbugs. Strony nie otwarto, pliku etykiet ani commita nie utworzono. Próbę odrzucono.
+- **Agent dokumentujący narzędzia:** zbyt szeroki odczyt lokalny ujawnił nazwy przypadków i fragment zewnętrznego zestawienia wyników. Jego commit na `analysis/tool-documentation-research@682c7fb` pozostaje odizolowany; nie scalono go ani nie użyto do hipotez.
 
-The corrective decision is to restart blind rating in fresh contexts using only the direct URLs in `labels/primary_source_index.csv`, with general search and snippets prohibited. Continuing the exposed contexts or reusing their work was rejected because exposure could influence later judgments. This may leave unsupported fields `UNVERIFIED`; it prevents these attempts from contributing labels or hypotheses. The record and quarantined branch remain available for audit, and any later change to source access can be documented and reversed without erasing this history.
+Po tych incydentach ocenę zaczęto ponownie w nowych kontekstach, wyłącznie z bezpośrednimi adresami z `labels/primary_source_index.csv`, bez ogólnego wyszukiwania i podglądów. Wcześniejsze próby nie wnoszą etykiet ani hipotez. Ograniczony dostęp do źródeł może zwiększać liczbę `UNVERIFIED`; nie zastępuje walidacji ludzkiej. Historia odrzuconych gałęzi pozostaje do audytu.
 
-## Rater A v2 primary-document exposure
+## Ekspozycja w dokumencie SignFp
 
-Rater A v2 opened the permitted direct SignFp issue and disclosed that its body contained a CIVER verification result. The rater stopped without a labels CSV or commit; the attempt was discarded. The issue URL is quarantined in the source index and the safe source-code URL is retained. The protocol now requires a rater to stop and disclose any analyzer or tool verification result in a primary document, and to quarantine the link. This may leave evidence unverified; a future review can reconsider access with a documented decision, without erasing the incident.
+Rater A w wersji v2 otworzył dopuszczony bezpośredni adres zgłoszenia SignFp, którego treść zawierała wynik weryfikacji CIVER. Zatrzymał się bez pliku etykiet i commita; próbę odrzucono. Adres zgłoszenia wycofano z indeksu źródeł, pozostawiając odsyłacz do kodu. Późniejsze wersje protokołu wymagają zgłoszenia wyniku analizatora napotkanego w materiale pierwotnym i wyłączenia tego adresu przed nową próbą.
 
-## Ekubo issue exposure in two rater attempts
+## Ekspozycja w zgłoszeniu Ekubo
 
-Rater A v3 and Rater B v2 stopped without labels or commits after opening the direct Ekubo issue, which included a boxed witness and an attribution to zkFuzz. Both attempts were discarded. Rater B left transient audit PDF and text files in the discarded worktree; preserve them as incident evidence and never reuse them. The issue is quarantined, while its indexed source code remains available. A non-blind exact-URL screening pass is logged separately; flagged and incompletely screened primary documents are withheld. The rater protocol now prohibits downloading PDFs into sparse worktrees. This conservative correction may leave fields unverified and can be revisited through documented full screening without erasing the incident.
+Rater A v3 i rater B v2 przerwali pracę po otwarciu bezpośredniego zgłoszenia Ekubo, zawierającego świadka i przypisanie do zkFuzz. Żadna próba nie dostarczyła etykiet ani commita. Przejściowe pliki PDF i tekstowe ratera B pozostały w odrzuconym worktree jako dowód incydentu; nie używano ich ponownie. Zgłoszenie wycofano, kod źródłowy zachowano w indeksie. Oddzielny, nieślepy przesiew dokładnych adresów zapisano w `labels/source_screening_log.csv`; źródła z oznakami wyników lub niepełną kontrolą wstrzymano. Raterom zabroniono pobierania PDF do rzadkich worktree.
 
-## Rater A v4 temporary script outside the worktree
+Dokument audytowy może zawierać własny dowód lub świadka bez ujawniania wyników tego badania. Samo trafienie słowa w przesiewie nie dowodzi ekspozycji; wspomniane zgłoszenia SignFp i Ekubo zawierały jednak wyniki analizatorów. Niewykorzystane próby pozostają w historii, a ewentualne przywrócenie adresu wymaga nowego, udokumentowanego przesiewu i nowej próby etykietowania.
 
-Rater A v4 briefly used `/private/tmp/create_labels_a.py` outside its sparse worktree and then deleted it. No outputs were observed. Its labels are provisional and will not be final if source access improves.
+## Przejściowy skrypt ratera A v4
+
+Rater A v4 krótko używał skryptu `/private/tmp/create_labels_a.py` poza wydzielonym worktree, a następnie go usunął. Nie zaobserwowano wyników tego skryptu. Etykiety v4 pozostały prowizoryczne; do końcowego zestawu wybrano niezależnie przygotowane wersje v5. To ograniczenie izolacji jest jawne, mimo że v4 nie zasila wyników.
+
+## Kontrole poprawione i powtórzenia
+
+Porównania z wersjami poprawionymi nie dało się oszacować z wybranych przebiegów. Referencje commitów są kandydatami; żadna nie została niezależnie potwierdzona jako kompilowalna kontrola tego samego wejścia. Wszystkie wiersze `patched` pozostają `not_run` z przyczyną. Nie zmieniono mianownika wersji podatnej ani zamrożonych kryteriów. [Decyzje o poprawkach](DECISIONS.md), [mapa](../data/patched_map.csv).
+
+Wybrany przebieg kanoniczny obejmuje jedno wykonanie konfiguracji. Nie zapisano centralnego ziarna losowego; dodatkowych powtórzeń ze znanym ziarnem nie wykonano w obecnym materiale i budżecie. Wynik fuzzingu jest pojedynczym ograniczonym wyszukiwaniem, nie estymatorem częstości. [Środowisko](05_environment.md). Osobny eksperyment może uzupełnić te braki bez zmiany obecnego mianownika lub zamrożonych hipotez.
