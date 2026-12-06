@@ -1,0 +1,564 @@
+{
+  "P5": {
+    "diagnostics": {
+      "compliant": 275,
+      "contrary": 0,
+      "denominator": 275,
+      "status": "confirmed",
+      "unknown": 0
+    },
+    "notes_only_all_warning": 8,
+    "notes_only_status": {
+      "compliant": 8,
+      "contrary": 0,
+      "denominator": 8,
+      "status": "confirmed",
+      "unknown": 0
+    },
+    "parse_status_counts": {
+      "error": 2,
+      "success": 89
+    },
+    "status": "confirmed"
+  },
+  "P6": {
+    "by_tool": {
+      "circom_civer": {
+        "common_denominator": 39,
+        "direct": {
+          "negative": 18,
+          "numerator_bounds": [
+            16,
+            21
+          ],
+          "positive": 16,
+          "proportion_bounds": [
+            0.41025641025641024,
+            0.5384615384615384
+          ],
+          "unknown": 5,
+          "unknown_stage": 5
+        },
+        "exclusions": {},
+        "original": {
+          "negative": 9,
+          "numerator_bounds": [
+            18,
+            30
+          ],
+          "positive": 18,
+          "proportion_bounds": [
+            0.46153846153846156,
+            0.7692307692307693
+          ],
+          "unknown": 12,
+          "unknown_stage": 12
+        },
+        "original_minus_direct_numerator_bounds": [
+          -3,
+          14
+        ],
+        "original_minus_direct_proportion_bounds": [
+          -0.07692307692307693,
+          0.358974358974359
+        ]
+      },
+      "circomspect": {
+        "common_denominator": 39,
+        "direct": {
+          "negative": 38,
+          "numerator_bounds": [
+            1,
+            1
+          ],
+          "positive": 1,
+          "proportion_bounds": [
+            0.02564102564102564,
+            0.02564102564102564
+          ],
+          "unknown": 0,
+          "unknown_stage": 0
+        },
+        "exclusions": {},
+        "original": {
+          "negative": 39,
+          "numerator_bounds": [
+            0,
+            0
+          ],
+          "positive": 0,
+          "proportion_bounds": [
+            0.0,
+            0.0
+          ],
+          "unknown": 0,
+          "unknown_stage": 0
+        },
+        "original_minus_direct_numerator_bounds": [
+          -1,
+          -1
+        ],
+        "original_minus_direct_proportion_bounds": [
+          -0.02564102564102564,
+          -0.02564102564102564
+        ]
+      },
+      "conscs": {
+        "common_denominator": 39,
+        "direct": {
+          "negative": 39,
+          "numerator_bounds": [
+            0,
+            0
+          ],
+          "positive": 0,
+          "proportion_bounds": [
+            0.0,
+            0.0
+          ],
+          "unknown": 0,
+          "unknown_stage": 0
+        },
+        "exclusions": {},
+        "original": {
+          "negative": 36,
+          "numerator_bounds": [
+            3,
+            3
+          ],
+          "positive": 3,
+          "proportion_bounds": [
+            0.07692307692307693,
+            0.07692307692307693
+          ],
+          "unknown": 0,
+          "unknown_stage": 0
+        },
+        "original_minus_direct_numerator_bounds": [
+          3,
+          3
+        ],
+        "original_minus_direct_proportion_bounds": [
+          0.07692307692307693,
+          0.07692307692307693
+        ]
+      },
+      "ecneproject": {
+        "common_denominator": 39,
+        "direct": {
+          "negative": 39,
+          "numerator_bounds": [
+            0,
+            0
+          ],
+          "positive": 0,
+          "proportion_bounds": [
+            0.0,
+            0.0
+          ],
+          "unknown": 0,
+          "unknown_stage": 0
+        },
+        "exclusions": {},
+        "original": {
+          "negative": 36,
+          "numerator_bounds": [
+            3,
+            3
+          ],
+          "positive": 3,
+          "proportion_bounds": [
+            0.07692307692307693,
+            0.07692307692307693
+          ],
+          "unknown": 0,
+          "unknown_stage": 0
+        },
+        "original_minus_direct_numerator_bounds": [
+          3,
+          3
+        ],
+        "original_minus_direct_proportion_bounds": [
+          0.07692307692307693,
+          0.07692307692307693
+        ]
+      },
+      "picus": {
+        "common_denominator": 39,
+        "direct": {
+          "negative": 39,
+          "numerator_bounds": [
+            0,
+            0
+          ],
+          "positive": 0,
+          "proportion_bounds": [
+            0.0,
+            0.0
+          ],
+          "unknown": 0,
+          "unknown_stage": 0
+        },
+        "exclusions": {},
+        "original": {
+          "negative": 36,
+          "numerator_bounds": [
+            3,
+            3
+          ],
+          "positive": 3,
+          "proportion_bounds": [
+            0.07692307692307693,
+            0.07692307692307693
+          ],
+          "unknown": 0,
+          "unknown_stage": 0
+        },
+        "original_minus_direct_numerator_bounds": [
+          3,
+          3
+        ],
+        "original_minus_direct_proportion_bounds": [
+          0.07692307692307693,
+          0.07692307692307693
+        ]
+      },
+      "zkfuzz": {
+        "common_denominator": 39,
+        "direct": {
+          "negative": 37,
+          "numerator_bounds": [
+            2,
+            2
+          ],
+          "positive": 2,
+          "proportion_bounds": [
+            0.05128205128205128,
+            0.05128205128205128
+          ],
+          "unknown": 0,
+          "unknown_stage": 0
+        },
+        "exclusions": {},
+        "original": {
+          "negative": 29,
+          "numerator_bounds": [
+            3,
+            10
+          ],
+          "positive": 3,
+          "proportion_bounds": [
+            0.07692307692307693,
+            0.2564102564102564
+          ],
+          "unknown": 7,
+          "unknown_stage": 7
+        },
+        "original_minus_direct_numerator_bounds": [
+          1,
+          8
+        ],
+        "original_minus_direct_proportion_bounds": [
+          0.02564102564102564,
+          0.20512820512820512
+        ]
+      }
+    },
+    "common_denominator": 234,
+    "direct": {
+      "negative": 210,
+      "numerator_bounds": [
+        19,
+        24
+      ],
+      "positive": 19,
+      "proportion_bounds": [
+        0.0811965811965812,
+        0.10256410256410256
+      ],
+      "unknown": 5
+    },
+    "exclusions": {},
+    "original": {
+      "negative": 185,
+      "numerator_bounds": [
+        30,
+        49
+      ],
+      "positive": 30,
+      "proportion_bounds": [
+        0.1282051282051282,
+        0.2094017094017094
+      ],
+      "unknown": 19
+    },
+    "original_minus_direct_numerator_bounds": [
+      6,
+      30
+    ],
+    "original_minus_direct_proportion_bounds": [
+      0.02564102564102564,
+      0.1282051282051282
+    ],
+    "status": "confirmed",
+    "unknown_stage_pairs_in_population": 20
+  },
+  "P7": {
+    "by_tool": {
+      "circom_civer": {
+        "common_denominator": 9,
+        "direct": {
+          "negative": 6,
+          "numerator_bounds": [
+            3,
+            3
+          ],
+          "positive": 3,
+          "proportion_bounds": [
+            0.3333333333333333,
+            0.3333333333333333
+          ],
+          "reasons": {
+            "civer_component_timeout": 3,
+            "civer_resolved_component_summary": 6
+          },
+          "unknown": 0,
+          "unknown_stage": 0
+        },
+        "exclusions": {
+          "analysis_entry_unknown": 12,
+          "analysis_not_reached": 18
+        },
+        "original": {
+          "negative": 5,
+          "numerator_bounds": [
+            4,
+            4
+          ],
+          "positive": 4,
+          "proportion_bounds": [
+            0.4444444444444444,
+            0.4444444444444444
+          ],
+          "reasons": {
+            "civer_component_timeout": 4,
+            "civer_resolved_component_summary": 5
+          },
+          "unknown": 0,
+          "unknown_stage": 0
+        },
+        "original_minus_direct_numerator_bounds": [
+          1,
+          1
+        ],
+        "original_minus_direct_proportion_bounds": [
+          0.1111111111111111,
+          0.1111111111111111
+        ]
+      },
+      "conscs": {
+        "common_denominator": 36,
+        "direct": {
+          "negative": 25,
+          "numerator_bounds": [
+            10,
+            11
+          ],
+          "positive": 10,
+          "proportion_bounds": [
+            0.2777777777777778,
+            0.3055555555555556
+          ],
+          "reasons": {
+            "conscs_definite_result": 25,
+            "conscs_not_sure": 3,
+            "outer_analysis_timeout": 7,
+            "verdict_unavailable": 1
+          },
+          "unknown": 1,
+          "unknown_stage": 0
+        },
+        "exclusions": {
+          "analysis_not_reached": 3
+        },
+        "original": {
+          "negative": 15,
+          "numerator_bounds": [
+            16,
+            21
+          ],
+          "positive": 16,
+          "proportion_bounds": [
+            0.4444444444444444,
+            0.5833333333333334
+          ],
+          "reasons": {
+            "conscs_definite_result": 15,
+            "outer_analysis_timeout": 16,
+            "verdict_unavailable": 5
+          },
+          "unknown": 5,
+          "unknown_stage": 0
+        },
+        "original_minus_direct_numerator_bounds": [
+          5,
+          11
+        ],
+        "original_minus_direct_proportion_bounds": [
+          0.1388888888888889,
+          0.3055555555555556
+        ]
+      },
+      "ecneproject": {
+        "common_denominator": 36,
+        "direct": {
+          "negative": 31,
+          "numerator_bounds": [
+            5,
+            5
+          ],
+          "positive": 5,
+          "proportion_bounds": [
+            0.1388888888888889,
+            0.1388888888888889
+          ],
+          "reasons": {
+            "ecne_potential_unsoundness": 8,
+            "ecne_sound": 23,
+            "outer_analysis_timeout": 5
+          },
+          "unknown": 0,
+          "unknown_stage": 0
+        },
+        "exclusions": {
+          "analysis_not_reached": 3
+        },
+        "original": {
+          "negative": 20,
+          "numerator_bounds": [
+            14,
+            16
+          ],
+          "positive": 14,
+          "proportion_bounds": [
+            0.3888888888888889,
+            0.4444444444444444
+          ],
+          "reasons": {
+            "ecne_potential_unsoundness": 1,
+            "ecne_sound": 19,
+            "outer_analysis_timeout": 14,
+            "verdict_unavailable": 2
+          },
+          "unknown": 2,
+          "unknown_stage": 0
+        },
+        "original_minus_direct_numerator_bounds": [
+          9,
+          11
+        ],
+        "original_minus_direct_proportion_bounds": [
+          0.25,
+          0.3055555555555556
+        ]
+      },
+      "picus": {
+        "common_denominator": 36,
+        "direct": {
+          "negative": 27,
+          "numerator_bounds": [
+            9,
+            9
+          ],
+          "positive": 9,
+          "proportion_bounds": [
+            0.25,
+            0.25
+          ],
+          "reasons": {
+            "outer_analysis_timeout": 7,
+            "picus_cannot_determine": 2,
+            "picus_definite_result": 27
+          },
+          "unknown": 0,
+          "unknown_stage": 0
+        },
+        "exclusions": {
+          "analysis_not_reached": 3
+        },
+        "original": {
+          "negative": 27,
+          "numerator_bounds": [
+            5,
+            9
+          ],
+          "positive": 5,
+          "proportion_bounds": [
+            0.1388888888888889,
+            0.25
+          ],
+          "reasons": {
+            "outer_analysis_timeout": 5,
+            "picus_definite_result": 27,
+            "verdict_unavailable": 4
+          },
+          "unknown": 4,
+          "unknown_stage": 0
+        },
+        "original_minus_direct_numerator_bounds": [
+          -4,
+          0
+        ],
+        "original_minus_direct_proportion_bounds": [
+          -0.1111111111111111,
+          0.0
+        ]
+      }
+    },
+    "common_denominator": 117,
+    "direct": {
+      "negative": 89,
+      "numerator_bounds": [
+        27,
+        28
+      ],
+      "positive": 27,
+      "proportion_bounds": [
+        0.23076923076923078,
+        0.23931623931623933
+      ],
+      "unknown": 1
+    },
+    "exclusions": {
+      "analysis_entry_unknown": 12,
+      "analysis_not_reached": 27
+    },
+    "original": {
+      "negative": 67,
+      "numerator_bounds": [
+        39,
+        50
+      ],
+      "positive": 39,
+      "proportion_bounds": [
+        0.3333333333333333,
+        0.42735042735042733
+      ],
+      "unknown": 11
+    },
+    "original_minus_direct_numerator_bounds": [
+      11,
+      23
+    ],
+    "original_minus_direct_proportion_bounds": [
+      0.09401709401709402,
+      0.19658119658119658
+    ],
+    "status": "confirmed",
+    "unknown_stage_pairs_in_population": 13
+  },
+  "scope_exclusions": {
+    "local_wrapper": 36,
+    "unavailable": 6
+  }
+}
