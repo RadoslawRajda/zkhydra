@@ -135,6 +135,10 @@ def replay(raw_source, cases, runs_final, analysis_out, verify_only=False):
             "--manifest", ROOT / "data/cases_manifest.csv", "--output-dir", analysis_out,
             "--figure-dir", ROOT / "figures/phase5",
         )
+        command(
+            py, "scripts/detection_gap/generate_report.py",
+            "--analysis-dir", analysis_out, "--write",
+        )
 
 
 def main():
