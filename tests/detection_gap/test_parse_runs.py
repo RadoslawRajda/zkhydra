@@ -56,6 +56,27 @@ class RunTests(unittest.TestCase):
         self.assertEqual(len(unavailable), 6)
         self.assertTrue(all(r['raw_outcome']=='not_run' and r['notes'] for r in unavailable))
         self.assertTrue(all(r['raw_outcome']=='not_run' for r in rows if r['version']=='patched'))
+        environment = ('git_head', 'image_id', 'manifest_sha256', 'random_seed', 'container_output_root', 'snapshot_output_root')
+        for row in rows:
+            if row['raw_outcome'] == 'not_run':
+                self.assertTrue(all(row[key] == 'unknown' for key in environment))
+                self.assertEqual((row['runtime_s'], row['tool_version']), ('unknown', 'unknown'))
+            else:
+                self.assertEqual(row['git_head'], parser.HEAD)
+                self.assertEqual(row['image_id'], parser.IMAGE)
+                self.assertEqual(row['manifest_sha256'], parser.MANIFEST_HASH)
+                self.assertEqual(row['random_seed'], 'unknown')
+                self.assertEqual(row['container_output_root'], '/zkhydra/output/' + row['run_id'])
+                self.assertEqual(row['snapshot_output_root'], 'data/raw/output/' + row['run_id'])
+                if row['tool'] == 'circom_civer':
+                    self.assertEqual(row['tool_version'], 'unknown')
+        import csv
+        with (ROOT/'data/patched_map.csv').open(newline='', encoding='utf-8') as f:
+            patches = {r['case_id']: r for r in csv.DictReader(f)}
+        for row in rows:
+            if row['version'] == 'patched':
+                phrase = 'Candidate fix reference documented but no validated control' if patches[row['case_id']]['patched_available'] == 'yes' else 'No documented fix reference'
+                self.assertIn(phrase, row['notes'])
 
 if __name__ == '__main__':
     unittest.main()
