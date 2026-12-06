@@ -1,5 +1,11 @@
 # Thesis progress
 
+## 2026-12-06 — Phase 5 endpoint and gap integration
+
+The analysis branch joins all eight frozen predictions to their evidence-specific endpoint JSON, rejects scientific outputs built from a different final-run SHA-256, and lists explicit contradictions. The SoK comparison uses a disjoint 141-finding partition, 120 mapped and 21 unmapped; its weighted ranges are exploratory transport scenarios, not real-world detection estimates. Focused tests pass. Final counts and the P8 narrative must be regenerated after independent run adjudication is reconciled; no frozen hypothesis, case label, or raw artifact was changed.
+
+After the independent 83-row review and six decision changes were merged, the final-run table was replayed at SHA-256 `534a8277eee9fb49f3e29e5ad12473c8c69f976a4d9f95a5027f8a2669538d4a`. P8 remains inconclusive on 234 attempted full-project pairs. The analysis now emits 18 tables, including explicit family status counts, failure taxonomy and strict tool signatures, plus four deterministic PNG/PDF figures in `figures/phase5`. `make all` and `reproduce.py --verify-only` passed with the full immutable snapshot. The final generated artifacts are staged for integration review.
+
 ## Phase status
 
 - Phase 0: integration branch and audit environment bootstrapped; prior audit and normalization history imported. Case manifest has 46 records and no vulnerability labels.
