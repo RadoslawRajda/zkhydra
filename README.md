@@ -545,7 +545,7 @@ raw inventory, links the full external snapshot into ignored `data/raw` after
 verifying the pinned parser inputs, and
 regenerates normalization and preliminary review tables in a temporary
 directory. It requires byte identity with the committed copies. It checks the
-agent-label derivation and final human-reviewed run decisions without rewriting
+agent-label derivation and final agent-adjudicated run decisions without rewriting
 them, then independently regenerates the P5–P7 operational endpoints and checks
 their committed bytes. It regenerates the P1–P4/P8 scientific endpoints from the
 full snapshot and final decisions, and finally writes the Phase 5 analysis
