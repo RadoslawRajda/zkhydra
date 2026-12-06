@@ -57,5 +57,24 @@ class SourceIndexValidationTest(unittest.TestCase):
             blind.validate_source_index(self.path, self.ids)
 
 
+    def test_committed_index_uses_screened_reports(self):
+        labels = Path(__file__).resolve().parents[1] / 'labels'
+        with (labels / 'human_labels.template.csv').open(newline='') as f:
+            case_ids = [row['case_id'] for row in csv.DictReader(f)]
+        index = labels / 'primary_source_index.csv'
+        blind.validate_source_index(index, case_ids)
+        with index.open(newline='') as f:
+            rows = list(csv.DictReader(f))
+        self.assertEqual([row['case_id'] for row in rows], case_ids)
+        with (labels / 'source_screening_log.csv').open(newline='') as f:
+            entries = list(csv.DictReader(f))
+        states = {row['url']: row['status'] for row in entries}
+        self.assertEqual(len(states), len(entries))
+        for row in rows:
+            if row['direct_primary_url']:
+                with self.subTest(case_id=row['case_id']):
+                    self.assertEqual(states.get(row['direct_primary_url']), 'SCREENED')
+
+
 if __name__ == '__main__':
     unittest.main()
