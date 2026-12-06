@@ -2,8 +2,10 @@ schema_version: 1
 status: preregistered_theory_predictions
 scope: >-
   The unit is a family and the property observable by a configured adapter.
-  Claims concern the six Circom adapters and their configured modes. They are
-  deductions from the documented properties, not empirical estimates of recall.
+  Claims concern the six Circom adapters and their configured modes. The
+  proxy claims follow from the documented properties. The paired-mode
+  directions are empirical hypotheses whose signs cannot be deduced from
+  adapter source. No claim supplies a recall estimate.
 provenance:
   families: taxonomy/families.yaml
   properties: docs/03_tool_properties.md
@@ -17,13 +19,17 @@ provenance:
 coverage_scale:
   covered: The verified proxy spans the defining property throughout the family at the claimed interface.
   partial: A specified subset or manifestation of the family can produce relevant proxy evidence.
-  not_covered: A defect confined to the stated family property has no identified check in the configured interface.
+  not_covered: No attributable manifestation has an identified proxy at the stated interface in the reviewed sources. Absence of documentation leaves other capabilities unverified.
 interpretation:
   method_scope: A method row summarizes mechanisms present in its listed tools. It makes no claim about every possible implementation of the method.
   overlap: >-
-    Families can overlap. An output difference may support A, and may give
-    evidence about a B or D defect only if adjudication links the difference
-    to that defect. A second family label alone supplies no such link.
+    Families can overlap. Credit a proxy only when the rule, property violation
+    or trace discrepancy locates a cause or demonstrates an effect of the focal
+    defect. A second family label alone supplies no such link. For E, establish
+    the intended inter-component or public-statement link independently and
+    determine whether the analyzed entrypoint implements any part of it.
+    E defects wholly outside that entrypoint and F defects confined to the
+    backend/protocol have no identified proxy in these adapters.
   evidence: >-
     A relevant rule and location, component violation, differing outputs,
     search counterexample, and unsuccessful proof have distinct meanings.
@@ -86,9 +92,9 @@ family_method:
         zkFuzz can expose gadget logic when the witness computation and constraints disagree. A gadget whose computation and constraints consistently implement the same wrong function lacks that signal.
   C:
     static:
-      coverage: not_covered
+      coverage: partial
       rationale: >-
-        The configured source rules supply no identified check that every intended valid input admits a witness or that witness generation terminates. A parse failure or a generic source warning does not establish a completeness defect.
+        A recognized constant branch or field comparison can locate an erroneous acceptance guard in source. Attribution requires independent evidence that this guard rejects an intended valid input. The rules supply no general existence or termination check.
     symbolic:
       coverage: not_covered
       rationale: >-
@@ -112,17 +118,17 @@ family_method:
         An arithmetic boundary error can produce a difference between computation and constraints at a visited value. Agreement on the same unintended field result gives the consistency check no discrepancy.
   E:
     static:
-      coverage: not_covered
+      coverage: partial
       rationale: >-
-        The static adapter inspects Circom source for known patterns. It has no documented input defining the required link between a circuit value and a statement supplied by an external verifier.
+        If an analyzed circuit implements a required link between proof components, a rule for an unused component output can locate an omitted connection. Binding performed exclusively by a surrounding application supplies no such source location.
     symbolic:
-      coverage: not_covered
+      coverage: partial
       rationale: >-
-        The configured properties compare assignments within a circuit or component. They leave the surrounding verifier's choice and binding of public statements outside the checked relation.
+        If a circuit implements part of the binding and an omitted link frees a designated output at fixed inputs, uniqueness checks address that consequence. External wiring and deterministic acceptance of an unbound statement can preserve uniqueness.
     fuzzing:
-      coverage: not_covered
+      coverage: partial
       rationale: >-
-        The fuzzer compares circuit computation with circuit constraints. An external verifier that binds the wrong statement can leave those traces consistent.
+        If the computation propagates a required bound value but the analyzed constraints admit its replacement, the search can show a discrepancy. A defect solely in external statement selection leaves the oracle unchanged.
   F:
     static:
       coverage: not_covered
@@ -189,9 +195,9 @@ family_tool:
         When gadget computation and constraints differ, a visited discrepancy can yield a counterexample. Consistently implementing the same unintended semantics in both leaves the oracle satisfied.
   C:
     circomspect:
-      coverage: not_covered
+      coverage: partial
       rationale: >-
-        The mapped static rules do not identify a general check for rejection of valid inputs or for witness-generation aborts. An informational or complexity diagnostic supplies neither a valid input nor a rejected witness.
+        ConstantBranchCondition or FieldElementComparison can point to the exact guard that excludes a valid input. The intended domain, a rejected input and the causal role of the guard require independent evidence. Informational severity alone carries no completeness claim.
     circom_civer:
       coverage: not_covered
       rationale: >-
@@ -239,29 +245,29 @@ family_tool:
         The adapter configures the compiler prime for a non-default field and the debug prime for Goldilocks, and the search can expose trace–constraint discrepancies at field boundaries. Prime selection supplies no independent integer-arithmetic specification.
   E:
     circomspect:
-      coverage: not_covered
+      coverage: partial
       rationale: >-
-        Its rules can flag an unused circuit signal, but they have no external statement or verifier mapping to compare with that signal. A source warning alone cannot attribute a system binding failure.
+        UnusedOutputSignal can locate a component output that the analyzed verifier was required to connect. Establish the missing link from its binding specification and use site. A connection omitted entirely outside the source has no corresponding rule.
     circom_civer:
-      coverage: not_covered
+      coverage: partial
       rationale: >-
-        Component weak safety treats its input values as given. It does not check whether the surrounding application supplied the values required by its statement.
+        An omitted binding constraint can leave a checked component output undetermined at fixed inputs. A reported component violation requires independent linkage to the binding obligation. Choosing the wrong external statement can preserve weak safety.
     conscs:
-      coverage: not_covered
+      coverage: partial
       rationale: >-
-        ConsCS fixes the supplied R1CS input values when comparing outputs. Its interface contains no verifier-side rule for binding those values to an external statement.
+        If an omitted binding constraint allows different values of the designated bound output for identical R1CS inputs, ConsCS checks that ambiguity. The supplied R1CS cannot establish which inputs an external verifier should have selected.
     ecneproject:
-      coverage: not_covered
+      coverage: partial
       rationale: >-
-        Ecne receives R1CS and symbol information for a circuit uniqueness proof. Those inputs supply no external public-statement binding requirement.
+        If the omitted binding makes an R1CS output ambiguous, it defeats the property Ecne tries to prove. A failed proof alone identifies neither ambiguity nor a faulty link. Binding wholly beyond the circuit escapes the check.
     picus:
-      coverage: not_covered
+      coverage: partial
       rationale: >-
-        Picus compares assignments at one circuit interface. Correctly determined outputs can coexist with an incorrect mapping from those inputs to the external statement.
+        A parsed pair can demonstrate that a designated bound output varies for fixed inputs when a required connection is missing inside the circuit. Evidence of the intended connection is still required. A wrong external mapping can preserve unique outputs.
     zkfuzz:
-      coverage: not_covered
+      coverage: partial
       rationale: >-
-        zkFuzz varies circuit computations and checks their constraints. The configured invocation supplies no surrounding verifier or statement-binding oracle.
+        If the circuit computation copies a required bound value and a mutation substituting another value satisfies the constraints, the search can expose the missing link. It has no oracle for binding implemented solely by the surrounding verifier.
   F:
     circomspect:
       coverage: not_covered
@@ -290,52 +296,65 @@ family_tool:
 predictions:
   - id: P1_output_determinacy
     prediction: >-
-      For a conclusive check at the affected interface, Picus, ConsCS and CIVER
-      will not establish output uniqueness where independent evidence proves
-      two satisfying assignments with identical inputs and different outputs.
-      Ecne will not return a successful uniqueness proof for that relation.
+      For a relation independently shown to admit two satisfying assignments
+      with equal inputs and different outputs, none of Picus, ConsCS, CIVER
+      or Ecne will report an affirmative uniqueness verdict for the affected
+      interface. For CIVER, match the component and parameterization.
     contrary_observation: >-
-      A verified proof or conclusive properly constrained verdict on that same
-      relation and interface, with the two assignments independently confirmed.
-      A timeout, unresolved verdict or empty CIVER parse is inconclusive.
+      An explicit properly constrained, verified weak-safe or successful
+      uniqueness verdict for that same relation, field and interface counts
+      against the prediction even if the tool verdict is erroneous.
+      An empty findings list, timeout or unresolved outcome is inconclusive.
   - id: P2_deterministic_wrong_semantics
     prediction: >-
-      A B or D defect that preserves unique outputs at every checked interface
-      will yield zero valid same-input/different-output witnesses attributable
-      to that defect. If trace and constraints also agree throughout the
-      relevant domain, zkFuzz will yield zero attributable consistency counterexamples.
+      For a B or D defect independently established to preserve unique outputs
+      at all checked interfaces, CIVER, ConsCS and Picus will issue no explicit
+      output-ambiguity verdict at those interfaces. If trace–constraint
+      consistency is also independently established throughout the relevant
+      domain, zkFuzz will report no discrepancy in that domain.
     contrary_observation: >-
-      An independently validated witness or trace counterexample on the same
-      relation and domain contradicts the stated characterization. An unrelated
-      diagnostic or Ecne proof failure alone does not test this prediction.
+      A matched, explicit ambiguity or discrepancy report contradicts the
+      prediction about tool reports, even if its claimed witness fails
+      validation. Check the report separately. If validation overturns the
+      independent eligibility assessment, record that conflict and reassess
+      eligibility. Ecne proof failure and indeterminate solver outcomes are
+      inconclusive. Missing premises or an unattempted check leave the
+      corresponding comparison untested.
   - id: P3_completeness
     prediction: >-
-      A C defect expressed solely as a missing witness for a valid input will
-      yield zero attributable output-ambiguity witnesses. Among the configured
-      tools, only zkFuzz has a verified mechanism to report a generated
-      computation rejected by the constraints.
+      For a C defect solely involving valid-input rejection, none of the four
+      configured symbolic tools will issue a verdict identifying a particular
+      valid input as having no satisfying assignment. Of the six adapters,
+      only zkFuzz has a documented oracle for reporting a generated witness
+      rejected by the constraints.
     contrary_observation: >-
-      A different configured adapter supplies independently checkable evidence
-      of valid-input rejection from its own check. A ConsCS OVER string without
-      the underlying verdict semantics does not establish that capability.
+      An explicit no-assignment verdict on an independently valid input from
+      a configured symbolic tool, or a second adapter reporting that its check
+      found a generated witness rejected by the constraints, counts against
+      the respective claim. A rejected witness alone leaves open whether
+      another witness exists. An OVER string or static warning alone tests
+      neither claim. An unsuccessful finite search is inconclusive.
   - id: P4_external_layers
     prediction: >-
       On E or F defects confined to the external binding or backend/protocol
-      layer, none of the six adapters will produce evidence identifying the
-      violated external relation from its configured inputs.
+      layer, none of the six adapters will report a check of the violated
+      external relation.
     contrary_observation: >-
-      A finding demonstrably tests that external relation and identifies the
-      defect. An additional A, B or D symptom in the circuit concerns a
-      different property and must be attributed separately.
+      A report with evidence that the invoked check consumed the relevant
+      external statement mapping or backend/protocol behavior and identified
+      the violated relation. A report that only identifies a circuit symptom
+      is insufficient. Determine layer confinement independently of the run.
   - id: P5_static_rule_specificity
     prediction: >-
-      On successfully analyzed source, attributable static indications of A,
-      B or D will be traceable to a recognized rule and a relevant source
-      location. A run with informational findings alone can be marked BUGS_FOUND.
+      On a successful Circomspect parse, each uniform diagnostic will carry
+      a recognized rule and source location.
+      With at least one recognized informational note and only such notes,
+      the uniform status will be BUGS_FOUND even if every category is WARNING.
     contrary_observation: >-
-      A confirmed attribution using a successfully parsed diagnostic that
-      lacks a relevant rule or location would contradict the first prediction.
-      Positive run status alone is insufficient to evaluate it.
+      An eligible uniform diagnostic missing the recognized code or location,
+      or a successful notes-only parse with a different uniform status,
+      contradicts the corresponding claim. Check the raw rule and location
+      for relevance before attributing a finding to the focal defect.
   - id: P6_full_project_operability
     comparison: paired direct versus original with original input_scope=full_project
     prediction: >-
@@ -355,14 +374,19 @@ predictions:
     comparison: paired direct versus original with original input_scope=full_project
     prediction: >-
       Among paired symbolic runs that reach analysis in both modes, the
-      full_project original will more often exhaust the 600-second budget or
-      return an explicitly unresolved property check than its direct counterpart.
+      full_project original will more often have a documented analysis timeout
+      (outer or component-level) or an explicitly indeterminate solver verdict
+      than its direct counterpart under the 600-second budget.
       Larger constraint systems or more component obligations can consume the
       budget before a verdict.
     endpoint: >-
       Use the common set of pairs in this subset. Count recorded analysis
       timeouts and explicit indeterminate solver outcomes, retaining each reason.
-      An Ecne failed proof alone is not evidence of resource exhaustion.
+      Count at most once per side. Explicit NOT SURE (ConsCS), cannot-determine
+      (Picus), or a documented CIVER component or analysis timeout qualify.
+      Report the latter separately from exhaustion of the outer budget. Record
+      Ecne potential-unsoundness alone separately from this composite endpoint.
+      Use explicit stage/timeout evidence to distinguish analysis from compilation.
     contrary_observation: >-
       Equal or lower frequency in full_project originals contradicts the
       direction. Unavailable stage or verdict evidence leaves the relevant
@@ -382,8 +406,21 @@ predictions:
     contrary_observation: >-
       Equal or higher attributable-positive yield on full_project originals
       contradicts the direction on jointly attempted pairs. If unknown
-      attributions could reverse the ordering, the contrast is inconclusive.
+      attributions could change whether the predicted strict inequality holds,
+      the contrast is inconclusive.
 mode_and_failure_interpretation:
+  paired_endpoints: >-
+    One pair is the same focal case and configured tool in direct and
+    full_project original modes, both attempted under the nominal 600-second
+    budget. P7 additionally requires affirmative evidence of analysis entry
+    on both sides. Report exclusions, unknown-stage pairs, and per-tool
+    numerators and common denominators. A zero denominator is untested.
+    For unknown endpoints on included pairs, retain the pairs and bound each
+    side's numerator from confirmed positives to positives plus unknowns.
+    For each directional prediction, call the contrast inconclusive if both
+    the strict predicted direction and equality or its opposite remain possible.
+    Report P7 only for its analysis-reached subset. These adapter files do
+    not establish that the launcher enforced a single end-to-end deadline.
   direct_and_original: >-
     Original denotes the resolved upstream project entrypoint and its
     dependencies. It implies neither a patched implementation nor analysis of
@@ -413,5 +450,7 @@ mode_and_failure_interpretation:
     Preserve raw distinctions where available: ConsCS NOT SURE may become
     NO_BUGS, an empty CIVER result can become NO_BUGS, Picus BUGS_FOUND can
     lack parsed differing outputs, Ecne can report a failed proof, and a
-    completed negative zkFuzz search differs from a timeout. Record missing
+    completed negative zkFuzz search differs from a timeout. Its parser defaults
+    an unrecognized counterexample type to under-constrained, so confirm the
+    direction from the raw evidence before attribution. Record missing
     evidence as unknown and retain preparation failures and not_run separately.
