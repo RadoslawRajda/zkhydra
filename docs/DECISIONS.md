@@ -79,3 +79,11 @@ The entries below record the current analysis choices; historical evidence and u
 - **Rationale:** A fix reference does not prove accessibility, applicability, semantic correctness or paired comparability. No patched run was selected.
 - **Results impact:** Candidate availability is not control validity, and `not_run` is not a tool finding. Patch validity remains unresolved.
 - **Reversibility:** Add separately documented validated controls and their runs after review and testing, preserving the original records.
+
+## Blind-labeling restart
+
+- **Decision:** Discard the first blind-rater attempt before any labels were written and use a fresh rater on a separate branch without zkbugs configuration files or analyzer results.
+- **Alternatives:** Continue with the first rater after it unexpectedly displayed configuration fields describing execution status, or use its notes to seed a second rater.
+- **Rationale:** Those fields could influence judgments even though the rater reported no inspection of tool findings or aggregates. A new context and source-only input rule protect the independence of the agent labels. The abandoned worktree has no label changes and remains available as an audit trace.
+- **Results impact:** The discarded attempt contributes no labels. The clean rater may have less metadata and must mark unsupported claims `UNVERIFIED`; neither rater is a substitute for the user's independent labels.
+- **Reversibility:** Retain the discarded attempt's disclosure and the clean rater's commit history; any later protocol change requires an explicit deviation record, not silent reuse of the first attempt.
