@@ -128,3 +128,11 @@ The entries below record the current analysis choices; historical evidence and u
 - **Rationale:** Search previews can disclose case classifications or evaluation information without opening a page. An overly broad local read can similarly expose an external result summary. Fresh contexts and a manifest-derived direct-source index reduce these exposure paths. Blank entries remain unverified, and links are candidates rather than independently verified evidence.
 - **Results impact:** Neither discarded rater contributes labels; the quarantined documentation does not inform hypotheses. The restriction can leave some case fields unverified and does not establish independent human agreement.
 - **Reversibility:** Preserve the incident records and quarantined branch as audit history. A future protocol revision may add independently checked direct sources with a documented rationale; it must not silently reuse the discarded work.
+
+## SignFp source quarantine and blind-rater restart
+
+- **Decision:** Discard Rater A v2 and quarantine the manifest-linked SignFp issue; retain the permitted source-code URL and restart the rater in a fresh context.
+- **Alternatives:** Continue the exposed attempt or retain the issue as an allowed source.
+- **Rationale:** The rater disclosed an analyzer verification result in the otherwise permitted issue. A direct primary URL alone does not guarantee a result-free document.
+- **Results impact:** The attempt produced no labels CSV or commit and contributes no labels. The issue exclusion may leave claims unverified.
+- **Reversibility:** Preserve the incident record; a future reviewed protocol may reconsider the source while documenting its reasoning and maintaining an uncontaminated rating context.
