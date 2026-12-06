@@ -4,7 +4,8 @@
 
 - Phase 0: integration branch and audit environment bootstrapped; prior audit and normalization history imported. Case manifest has 46 records and no vulnerability labels.
 - Phase 1: prior normalization exists; three parser tests passed against a read-only APFS clone of the raw snapshot.
-- Phases 2–7: pending. No class-level aggregates may be computed or inspected before the hypotheses are frozen and tagged.
+- Phase 2: blind setup prepared on `labels/blind-protocol-and-inputs`; rater dispatch, adjudication and validation pack pending. The case-ID-only template follows manifest order; both raters use `labels/rater_protocol.md` and identical evidence restrictions. Authored cases use permitted code and descriptions at public fork commit `2c632bd` and are flagged `authored_case`. Sparse checkout limits materialized files but does not isolate shared Git history, host paths or web access; stronger sandboxing is required for enforcement.
+- Phases 3–7: pending. No class-level aggregates may be computed or inspected before the hypotheses are frozen and tagged.
 
 ## References and decisions
 
