@@ -15,3 +15,7 @@ Rater A v2 opened the permitted direct SignFp issue and disclosed that its body 
 ## Ekubo issue exposure in two rater attempts
 
 Rater A v3 and Rater B v2 stopped without labels or commits after opening the direct Ekubo issue, which included a boxed witness and an attribution to zkFuzz. Both attempts were discarded. Rater B left transient audit PDF and text files in the discarded worktree; preserve them as incident evidence and never reuse them. The issue is quarantined, while its indexed source code remains available. A non-blind exact-URL screening pass is logged separately; flagged and incompletely screened primary documents are withheld. The rater protocol now prohibits downloading PDFs into sparse worktrees. This conservative correction may leave fields unverified and can be revisited through documented full screening without erasing the incident.
+
+## Rater A v4 temporary script outside the worktree
+
+Rater A v4 briefly used `/private/tmp/create_labels_a.py` outside its sparse worktree and then deleted it. No outputs were observed. Its labels are provisional and will not be final if source access improves.
