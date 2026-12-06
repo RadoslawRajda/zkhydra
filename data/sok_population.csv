@@ -1,0 +1,54 @@
+dimension,layer,sok_id,source_category,count,count_status,count_basis,source_locator,citation_url,mapping_to_working_family
+population,All,,All classified vulnerabilities,141,exact,reported,"§4, Table 2, p. 3860",https://www.usenix.org/system/files/usenixsecurity24-chaliasos.pdf#page=7,UNVERIFIED
+layer,Circuit,,Circuit,99,exact,reported,"§4, Table 2, p. 3860",https://www.usenix.org/system/files/usenixsecurity24-chaliasos.pdf#page=7,UNVERIFIED
+layer,Integration,,Integration,13,exact,reported,"§4, Table 2, p. 3860",https://www.usenix.org/system/files/usenixsecurity24-chaliasos.pdf#page=7,UNVERIFIED
+layer,Frontend,,Frontend,6,exact,reported,"§4, Table 2, p. 3860",https://www.usenix.org/system/files/usenixsecurity24-chaliasos.pdf#page=7,UNVERIFIED
+layer,Backend,,Backend,23,exact,reported,"§4, Table 2, p. 3860",https://www.usenix.org/system/files/usenixsecurity24-chaliasos.pdf#page=7,UNVERIFIED
+vulnerability_type,Circuit,V1,Under-Constrained,95,exact,reported,"§5.1, Table 4, p. 3861",https://www.usenix.org/system/files/usenixsecurity24-chaliasos.pdf#page=8,A
+vulnerability_type,Circuit,V2,Over-Constrained,1,exact,reported,"§5.1, Table 4, p. 3861",https://www.usenix.org/system/files/usenixsecurity24-chaliasos.pdf#page=8,C
+vulnerability_type,Circuit,V3,Computational/Hints Error,3,exact,reported,"§5.1, Table 4, p. 3861",https://www.usenix.org/system/files/usenixsecurity24-chaliasos.pdf#page=8,UNVERIFIED
+vulnerability_type,Integration,V4,Passing Unchecked Data,9,exact,reported,"§6.1, Table 5, p. 3863",https://www.usenix.org/system/files/usenixsecurity24-chaliasos.pdf#page=10,UNVERIFIED
+vulnerability_type,Integration,V5,Proof Delegation Error,1,exact,reported,"§6.1, Table 5, p. 3863",https://www.usenix.org/system/files/usenixsecurity24-chaliasos.pdf#page=10,UNVERIFIED
+vulnerability_type,Integration,V6,Proof Composition Error,2,exact,reported,"§6.1, Table 5, p. 3863",https://www.usenix.org/system/files/usenixsecurity24-chaliasos.pdf#page=10,E
+vulnerability_type,Integration,V7,ZKP Complementary Logic Error,1,exact,reported,"§6.1, Table 5, p. 3863",https://www.usenix.org/system/files/usenixsecurity24-chaliasos.pdf#page=10,UNVERIFIED
+vulnerability_type,Frontend,V8,Incorrect Constraint Compilation,3,exact,reported,"§7.1, Table 6, p. 3864",https://www.usenix.org/system/files/usenixsecurity24-chaliasos.pdf#page=11,UNVERIFIED
+vulnerability_type,Frontend,V9,Witness Generation Error,3,exact,reported,"§7.1, Table 6, p. 3864",https://www.usenix.org/system/files/usenixsecurity24-chaliasos.pdf#page=11,C
+vulnerability_type,Backend,V10,Setup Error,1,exact,reported,"§7.2, Table 6, p. 3864",https://www.usenix.org/system/files/usenixsecurity24-chaliasos.pdf#page=11,F
+vulnerability_type,Backend,V11,Prover Error,6,exact,reported,"§7.2, Table 6, p. 3864",https://www.usenix.org/system/files/usenixsecurity24-chaliasos.pdf#page=11,F
+vulnerability_type,Backend,V12,Unsafe Verifier,16,exact,reported,"§7.2, Table 6, p. 3864",https://www.usenix.org/system/files/usenixsecurity24-chaliasos.pdf#page=11,F
+root_cause,Circuit,R1,Assigned but Unconstrained,14,exact,reported,"Table 4, p. 3861; §5.2",https://www.usenix.org/system/files/usenixsecurity24-chaliasos.pdf#page=8,A
+root_cause,Circuit,R2,Missing Input Constraints,25,exact,reported,"Table 4, p. 3861; §5.2",https://www.usenix.org/system/files/usenixsecurity24-chaliasos.pdf#page=8,A
+root_cause,Circuit,R3,Unsafe Reuse of Circuit,9,exact,reported,"Table 4, p. 3861; §5.2",https://www.usenix.org/system/files/usenixsecurity24-chaliasos.pdf#page=8,A
+root_cause,Circuit,R4,Wrong translation of logic into constraints,34,exact,reported,"Table 4, p. 3861; §5.2",https://www.usenix.org/system/files/usenixsecurity24-chaliasos.pdf#page=8,B
+root_cause,Circuit,R5,Incorrect Custom Gates,1,exact,reported,"Table 4, p. 3861; §5.2",https://www.usenix.org/system/files/usenixsecurity24-chaliasos.pdf#page=8,B
+root_cause,Circuit,R6,Out-of-Circuit Computation Not Being Constrained,1,exact,reported,"Table 4, p. 3861; §5.2",https://www.usenix.org/system/files/usenixsecurity24-chaliasos.pdf#page=8,A
+root_cause,Circuit,R7,Arithmetic Field Errors,8,exact,reported,"Table 4, p. 3861; §5.2",https://www.usenix.org/system/files/usenixsecurity24-chaliasos.pdf#page=8,D
+root_cause,Circuit,R8,Bad Circuit/Protocol Design,4,exact,reported,"Table 4, p. 3861; §5.2",https://www.usenix.org/system/files/usenixsecurity24-chaliasos.pdf#page=8,UNVERIFIED
+root_cause,Circuit,R9,Other Programming Errors,3,exact,reported,"Table 4, p. 3861; §5.2",https://www.usenix.org/system/files/usenixsecurity24-chaliasos.pdf#page=8,UNVERIFIED
+root_cause,Integration,R10,Missing Validation Input,10,exact,reported,"Table 5, p. 3863; §6.2",https://www.usenix.org/system/files/usenixsecurity24-chaliasos.pdf#page=10,UNVERIFIED
+root_cause,Integration,R11,Integration Design Error,3,exact,reported,"Table 5, p. 3863; §6.2",https://www.usenix.org/system/files/usenixsecurity24-chaliasos.pdf#page=10,UNVERIFIED
+impact,All,,Soundness,124,exact,reported,"§3.2, Table 3, p. 3860",https://www.usenix.org/system/files/usenixsecurity24-chaliasos.pdf#page=7,UNVERIFIED
+impact,All,,Completeness,14,exact,reported,"§3.2, Table 3, p. 3860",https://www.usenix.org/system/files/usenixsecurity24-chaliasos.pdf#page=7,UNVERIFIED
+impact,All,,Zero Knowledge,3,exact,reported,"§3.2, Table 3, p. 3860",https://www.usenix.org/system/files/usenixsecurity24-chaliasos.pdf#page=7,UNVERIFIED
+impact,Circuit,,Soundness,94,exact,reported,"§3.2, Table 3, p. 3860",https://www.usenix.org/system/files/usenixsecurity24-chaliasos.pdf#page=7,UNVERIFIED
+impact,Circuit,,Completeness,5,exact,reported,"§3.2, Table 3, p. 3860",https://www.usenix.org/system/files/usenixsecurity24-chaliasos.pdf#page=7,UNVERIFIED
+impact,Circuit,,Zero Knowledge,0,exact,reported,"§3.2, Table 3, p. 3860",https://www.usenix.org/system/files/usenixsecurity24-chaliasos.pdf#page=7,UNVERIFIED
+impact,Integration,,Soundness,11,exact,reported,"§3.2, Table 3, p. 3860",https://www.usenix.org/system/files/usenixsecurity24-chaliasos.pdf#page=7,UNVERIFIED
+impact,Integration,,Completeness,2,exact,reported,"§3.2, Table 3, p. 3860",https://www.usenix.org/system/files/usenixsecurity24-chaliasos.pdf#page=7,UNVERIFIED
+impact,Integration,,Zero Knowledge,0,exact,reported,"§3.2, Table 3, p. 3860",https://www.usenix.org/system/files/usenixsecurity24-chaliasos.pdf#page=7,UNVERIFIED
+impact,Frontend,,Soundness,2,exact,reported,"§3.2, Table 3, p. 3860",https://www.usenix.org/system/files/usenixsecurity24-chaliasos.pdf#page=7,UNVERIFIED
+impact,Frontend,,Completeness,4,exact,reported,"§3.2, Table 3, p. 3860",https://www.usenix.org/system/files/usenixsecurity24-chaliasos.pdf#page=7,UNVERIFIED
+impact,Frontend,,Zero Knowledge,0,exact,reported,"§3.2, Table 3, p. 3860",https://www.usenix.org/system/files/usenixsecurity24-chaliasos.pdf#page=7,UNVERIFIED
+impact,Backend,,Soundness,17,exact,reported,"§3.2, Table 3, p. 3860",https://www.usenix.org/system/files/usenixsecurity24-chaliasos.pdf#page=7,UNVERIFIED
+impact,Backend,,Completeness,3,exact,reported,"§3.2, Table 3, p. 3860",https://www.usenix.org/system/files/usenixsecurity24-chaliasos.pdf#page=7,UNVERIFIED
+impact,Backend,,Zero Knowledge,3,exact,reported,"§3.2, Table 3, p. 3860",https://www.usenix.org/system/files/usenixsecurity24-chaliasos.pdf#page=7,UNVERIFIED
+circuit_framework,Circuit,,Halo2,38,exact,derived,"Author dataset, columns F and J; linked in §4 n. 5, p. 3861",https://docs.google.com/spreadsheets/d/1E97ulMufitGSKo_Dy09KYGv-aBcLPXtlN5QUpwyv66A/edit,UNVERIFIED
+circuit_framework,Circuit,,Circom,29,exact,derived,"Author dataset, columns F and J; linked in §4 n. 5, p. 3861",https://docs.google.com/spreadsheets/d/1E97ulMufitGSKo_Dy09KYGv-aBcLPXtlN5QUpwyv66A/edit,UNVERIFIED
+circuit_framework,Circuit,,Cairo,8,exact,derived,"Author dataset, columns F and J; linked in §4 n. 5, p. 3861",https://docs.google.com/spreadsheets/d/1E97ulMufitGSKo_Dy09KYGv-aBcLPXtlN5QUpwyv66A/edit,UNVERIFIED
+circuit_framework,Circuit,,Bellperson,7,exact,derived,"Author dataset, columns F and J; linked in §4 n. 5, p. 3861",https://docs.google.com/spreadsheets/d/1E97ulMufitGSKo_Dy09KYGv-aBcLPXtlN5QUpwyv66A/edit,UNVERIFIED
+circuit_framework,Circuit,,Aztec-circuits,5,exact,derived,"Author dataset, columns F and J; linked in §4 n. 5, p. 3861",https://docs.google.com/spreadsheets/d/1E97ulMufitGSKo_Dy09KYGv-aBcLPXtlN5QUpwyv66A/edit,UNVERIFIED
+circuit_framework,Circuit,,Arkworks,4,exact,derived,"Author dataset, columns F and J; linked in §4 n. 5, p. 3861",https://docs.google.com/spreadsheets/d/1E97ulMufitGSKo_Dy09KYGv-aBcLPXtlN5QUpwyv66A/edit,UNVERIFIED
+circuit_framework,Circuit,,Bellman,4,exact,derived,"Author dataset, columns F and J; linked in §4 n. 5, p. 3861",https://docs.google.com/spreadsheets/d/1E97ulMufitGSKo_Dy09KYGv-aBcLPXtlN5QUpwyv66A/edit,UNVERIFIED
+circuit_framework,Circuit,,PIL,2,exact,derived,"Author dataset, columns F and J; linked in §4 n. 5, p. 3861",https://docs.google.com/spreadsheets/d/1E97ulMufitGSKo_Dy09KYGv-aBcLPXtlN5QUpwyv66A/edit,UNVERIFIED
+circuit_framework,Circuit,,gnark,1,exact,derived,"Author dataset, columns F and J; linked in §4 n. 5, p. 3861",https://docs.google.com/spreadsheets/d/1E97ulMufitGSKo_Dy09KYGv-aBcLPXtlN5QUpwyv66A/edit,UNVERIFIED
+circuit_framework,Circuit,,(blank),1,exact,derived,"Author dataset, columns F and J; linked in §4 n. 5, p. 3861",https://docs.google.com/spreadsheets/d/1E97ulMufitGSKo_Dy09KYGv-aBcLPXtlN5QUpwyv66A/edit,UNVERIFIED
