@@ -30,6 +30,7 @@ class ReportTests(unittest.TestCase):
             "review/kappa_summary.json", "review/independent_sample.csv",
             "review/independent_adjudication.csv", "review/adjudication_log.csv",
             "review/disagreement_resolution.csv",
+            "hypotheses/hypotheses.yaml",
         )
         for name in paths:
             dest = root / name

@@ -14,6 +14,8 @@ import tempfile
 from collections import Counter
 from pathlib import Path
 
+import yaml
+
 ROOT = Path(__file__).resolve().parents[2]
 DEFAULT_ANALYSIS = ROOT / "results/phase5"
 DEFAULT_OUTPUT = ROOT / "REPORT.md"
@@ -96,6 +98,9 @@ def validate_inputs(root: Path, analysis_dir: Path, science_path: Path) -> dict:
     kappa = read_json(root / "review/kappa_summary.json")
     operations = read_json(root / "results/operability/endpoints.json")
     science = read_json(science_path)
+    hypotheses = yaml.safe_load((root / "hypotheses/hypotheses.yaml").read_text(encoding="utf-8"))
+    if set(hypotheses["family_method"]) != set("ABCDEF"):
+        raise ValueError("Frozen family-method matrix is incomplete")
     selected = read_csv(root / "review/independent_sample.csv")
     independent = read_csv(root / "review/independent_adjudication.csv")
     primary = read_csv(root / "review/adjudication_log.csv")
@@ -122,7 +127,7 @@ def validate_inputs(root: Path, analysis_dir: Path, science_path: Path) -> dict:
         raise ValueError("Prediction endpoint table lacks frozen P1–P8 rows")
     return {
         "cases": cases, "manifest": manifest, "runs": runs, "patches": patches,
-        "kappa": kappa, "ops": operations, "science": science,
+        "kappa": kappa, "ops": operations, "science": science, "hypotheses": hypotheses,
         "independent": independent, "primary": primary, "resolution": read_csv(root / "review/disagreement_resolution.csv"),
         "analysis": analysis_dir, "prediction": prediction,
         "runs_hash": run_hash, "science_hash": sha256(science_path),
@@ -162,6 +167,22 @@ def render(inputs: dict) -> str:
     analysis = inputs["analysis"]
     direct = [r for r in runs if r["mode"] == "direct" and r["version"] == "vulnerable"]
     vulnerable = [r for r in runs if r["version"] == "vulnerable"]
+    execution = {}
+    for mode in ("direct", "original"):
+        records = [r for r in vulnerable if r["mode"] == mode]
+        count = Counter(r["completeness"] for r in records)
+        run_ids = {r["run_id"] for r in records if r["run_id"]}
+        if len(run_ids) != 1:
+            raise ValueError(f"Canonical {mode} run ID is not unique")
+        execution[mode] = [mode, next(iter(run_ids)),
+                           str(len({r["case_id"] for r in records if r["completeness"] != "unavailable"})),
+                           str(count["recorded_output"]), str(count["shared_compile_short_circuit"]),
+                           str(count["unavailable"])]
+    short_cases = {r["case_id"] for r in vulnerable if r["completeness"] == "shared_compile_short_circuit"}
+    source_heads = {r["git_head"] for r in vulnerable if r["git_head"] != "unknown"}
+    images = {r["image_digest"] for r in vulnerable if r["image_digest"] != "unknown"}
+    if len(source_heads) != 1 or len(images) != 1:
+        raise ValueError("Canonical vulnerable runs lack a single source and image identity")
     source_counts = Counter(r["source"] for r in cases)
     dsl_counts = Counter(r["dsl"].lower() for r in cases)
     scopes = Counter(r["original_input_scope"] for r in manifest)
@@ -177,12 +198,13 @@ def render(inputs: dict) -> str:
     for source in sorted(source_counts):
         ids = {c["case_id"] for c in cases if c["source"] == source}
         source_rows.append([source, str(len(ids)), str(len(ids & direct_positive_cases)), str(len(ids & direct_loose_cases))])
-    all_label = kappa["all_cases"]["family"]
-    class_label = kappa["mutually_classifiable"]["family"]
-    kappa_table = [
-        ["wszystkie, także wspólne UNVERIFIED", str(all_label["n"]), f"{all_label['kappa']:.3f}", kappa_interval(*all_label["bootstrap_percentile_95_ci"])],
-        ["obie oceny klasyfikowalne", str(class_label["n"]), f"{class_label['kappa']:.3f}", kappa_interval(*class_label["bootstrap_percentile_95_ci"])],
-    ]
+    kappa_table = []
+    for dimension, label in (("family", "rodzina"), ("sok_category", "kategoria SoK"), ("layer", "warstwa")):
+        for stratum, scope in (("all_cases", "wszystkie, także wspólne UNVERIFIED"),
+                               ("mutually_classifiable", "obie oceny klasyfikowalne")):
+            item = kappa[stratum][dimension]
+            kappa_table.append([label, scope, str(item["n"]), f"{item['kappa']:.3f}",
+                                kappa_interval(*item["bootstrap_percentile_95_ci"])])
     pr = row_index(inputs["primary"], ("case_id", "tool", "mode", "version"))
     resolution = row_index(inputs["resolution"], ("case_id", "tool", "mode", "version"))
     pair = []
@@ -199,6 +221,7 @@ def render(inputs: dict) -> str:
         "family_method", "family_tool", "failures", "paired_summary", "patched",
         "gaps", "corpus", "representativeness", "sok_extrapolation",
         "prediction_endpoints", "prediction_contradictions", "set_cover",
+        "failure_taxonomy", "detection_signatures",
     )}
     def analysis_rows(name: str) -> list[list[str]]:
         source = phase5[name]
@@ -213,21 +236,87 @@ def render(inputs: dict) -> str:
                           f"{pct(row['effective_recall'])} [{interval(row['effective_ci_low'], row['effective_ci_high'])}]",
                           f"{pct(lr['effective_recall'])} [{interval(lr['effective_ci_low'], lr['effective_ci_high'])}]",
                           f"{pct(row['conditional_recall'])} [{interval(row['conditional_ci_low'], row['conditional_ci_high'])}]" if row["conditional_recall"] else "niedostępny",
-                          row["failures"], row["unresolved"]])
+                          row["in_scope_missed"], row["out_of_scope_by_design"],
+                          row["tool_failure"], row["unresolved"]])
         return table
     method_table = analysis_rows("family_method")
     tool_table = analysis_rows("family_tool")
+    strict_methods = row_index(
+        [r for r in phase5["family_method"] if r["view"] == "direct" and r["split"] == "all" and r["definition"] == "strict"],
+        ("family", "method"),
+    )
+    loose_methods = row_index(
+        [r for r in phase5["family_method"] if r["view"] == "direct" and r["split"] == "all" and r["definition"] == "loose"],
+        ("family", "method"),
+    )
+    synthesis = []
+    for family, methods in inputs["hypotheses"]["family_method"].items():
+        for method, claim in methods.items():
+            key = (family, method)
+            row = strict_methods.get(key)
+            loose = loose_methods.get(key)
+            theoretical = {"covered": "pełny proxy", "partial": "częściowy proxy",
+                           "not_covered": "brak zidentyfikowanego proxy"}[claim["coverage"]]
+            synthesis.append([family, method, theoretical,
+                              row["cases"] if row else "0", row["positive"] if row else "—",
+                              loose["positive"] if loose else "—", row["unresolved"] if row else "—"] )
+    high_confidence = [r for r in phase5["family_method"] if r["view"] == "direct" and r["split"] == "confidence"
+                       and r["split_value"] == "high" and r["definition"] == "strict"]
+    high_table = [[r["family"], r["method"], r["cases"], r["positive"],
+                   f"{pct(r['effective_recall'])} [{interval(r['effective_ci_low'], r['effective_ci_high'])}]",
+                   r["unresolved"]] for r in high_confidence]
     failure_rows = sorted(
         [[r["tool"], r["failure_type"], r["count"]] for r in phase5["failures"] if r["raw_outcome"] == "tool_failure"],
         key=lambda r: (r[0], r[1]),
     )
+    failure_mode_family = Counter()
+    failure_type = Counter()
+    for item in phase5["failure_taxonomy"]:
+        count = int(item["run_cells"])
+        failure_mode_family[(item["mode"], item["family"])] += count
+        failure_type[item["failure_type"]] += count
+    failure_mode_rows = [[mode, family, str(count)] for (mode, family), count in sorted(failure_mode_family.items())]
+    failure_type_rows = [[name, str(count)] for name, count in sorted(failure_type.items())]
     prediction_rows = []
     for row in phase5["prediction_endpoints"]:
-        prediction_rows.append([row["id"].split("_", 1)[0], status(row["status"]), row["reason"], f"[{row['evidence_path']}]({row['evidence_path']})" if row["evidence_path"] else "—"])
+        key = row["id"].split("_", 1)[0]
+        if key in {"P1", "P2"}:
+            item = science[key]
+            reason = (f"zakwalifikowane={item['eligible_run_cells']}; wspierające={item['eligible_outcomes'].get('confirmed', 0)}; "
+                      f"nierozstrzygnięte={item['eligible_outcomes'].get('inconclusive', 0)}; "
+                      f"możliwe sprzeczne={item['contrary_count_bounds_on_eligible'][0]}–{item['contrary_count_bounds_on_eligible'][1]}")
+        elif key == "P3":
+            a, b = science["P3a"], science["P3b"]
+            reason = (f"werdykt braku rozwiązania: {a['eligible_run_cells']} kwalifikowanych, "
+                      f"{a['eligible_outcomes'].get('confirmed', 0)} wspierających; "
+                      f"odrzucenie świadka: {b['eligible_run_cells']} kwalifikowanych, "
+                      f"{b['eligible_outcomes'].get('confirmed', 0)} wspierających; pozostałe nierozstrzygnięte")
+        elif key == "P4":
+            reason = f"kwalifikowane zewnętrzne obowiązki={science['P4']['eligible_run_cells']}"
+        elif key == "P5":
+            item = ops["P5"]
+            reason = (f"zgodne diagnostyki={item['diagnostics']['compliant']}/{item['diagnostics']['denominator']}; "
+                      f"przebiegi tylko z uwagami={item['notes_only_status']['compliant']}/{item['notes_only_status']['denominator']}")
+        elif key in {"P6", "P7"}:
+            item = ops[key]
+            low, high = item["original_minus_direct_numerator_bounds"]
+            reason = f"sparowane próby={item['common_denominator']}; różnica original−direct={low}–{high}"
+        else:
+            item = science["P8"]
+            pooled = item["strict"]["joint_attempts"]["pooled"]
+            low, high = pooled["original_minus_direct_count_bounds"]
+            reason = (f"sparowane próby={item['joint_attempt_pairs']}; strict direct={pooled['direct']['positive']}; "
+                      f"strict original={pooled['original']['positive']}; różnica od {low} do {high}")
+        prediction_rows.append([key, status(row["status"]), reason,
+                                f"[{row['evidence_path']}]({row['evidence_path']})" if row["evidence_path"] else "—"])
     contradictions = phase5["prediction_contradictions"]
     strict_sok = next((r for r in phase5["sok_extrapolation"] if r["definition"] == "strict" and r["confidence"] == "all"), None)
     if strict_sok is None:
         raise ValueError("Missing strict/all SoK sensitivity scenario")
+    if strict_sok["status"] != "exploratory_scenario_not_population_estimate":
+        raise ValueError("SoK scenario lacks explicit exploratory qualification")
+    if int(strict_sok["crosswalk_mapped"]) + int(strict_sok["crosswalk_unverified"]) != int(strict_sok["population_count"]):
+        raise ValueError("SoK crosswalk does not cover its reference population")
     sok_scenario = (
         f"W scenariuszu eksploracyjnym dla wszystkich etykiet przedział przypisań niewykrytych wynosi "
         f"{interval(strict_sok['point_lower'], strict_sok['point_upper'])}; obwiednia niepewności Wilsona "
@@ -235,20 +324,33 @@ def render(inputs: dict) -> str:
         f"Jest to analiza założeń, **nie estymator częstości w populacji**. "
         f"Z {strict_sok['population_count']} ustaleń SoK mapowanie obejmuje {strict_sok['crosswalk_mapped']}, "
         f"a {strict_sok['crosswalk_unverified']} pozostaje bez przypisania. "
-        f"Przyjęte założenia: {strict_sok['assumptions']} "
+        "Założenia: rozłączne mapowanie kategorii SoK, przeniesienie odsetków przypadków direct wewnątrz rodzin, "
+        "brak skonfigurowanego proxy dla F zgodnie z zamrożoną macierzą oraz skrajne warianty dla kategorii bez przypisania. "
+        "Obwiednia Wilsona nie obejmuje błędu doboru i nie jest wspólnym przedziałem ufności. "
         f"[Obliczenia](results/phase5/sok_extrapolation.csv), "
         f"[mapowanie](results/phase5/sok_gap_by_family.csv)."
     )
+    sok_circom = next((r for r in phase5["representativeness"]
+                       if r["population"].lower().startswith("sok") and r["category"].lower() == "circom"), None)
+    if sok_circom is None:
+        raise ValueError("SoK Circom reference stratum is missing")
     cover = ", ".join(f"{r['tool']} (+{r['newly_covered']})" for r in phase5["set_cover"]) or "brak potwierdzonego pokrycia"
     gaps = Counter(r["status"] for r in phase5["gaps"])
     chosen_cases = [
-        "zksecurity_missing_boolean_constraints_in_the_merkle_tree_path_leads_to_an_attacker_being_able_to_craft_a_fake_merkle_proof_for_an_arbitrary_leaf",
-        "zellic-dkim-nine-digit-timestamp",
-        "openzeppelin_non_determinism_of_some_inputs",
-        "veridise_creditnoteproofs_can_be_stolen",
+        ("zksecurity_missing_boolean_constraints_in_the_merkle_tree_path_leads_to_an_attacker_being_able_to_craft_a_fake_merkle_proof_for_an_arbitrary_leaf", "Self: fałszywy dowód Merkle"),
+        ("zellic-dkim-nine-digit-timestamp", "Zellic: znacznik czasu DKIM"),
+        ("openzeppelin_non_determinism_of_some_inputs", "OpenZeppelin: odzyskiwanie konta SSO"),
+        ("veridise_creditnoteproofs_can_be_stolen", "Arianee: przejęcie dowodu kredytu"),
     ]
     case_labels = {r["case_id"]: r["family"] for r in cases}
-    case_table = [[f"[{case_id}](docs/case_studies/{case_id}.md)", case_labels[case_id]] for case_id in chosen_cases]
+    authored_labeled = sum(r["label_source"] == "authored_case" for r in cases)
+    authored_note = (
+        f"{authored_labeled} etykiet oparto tylko na opisie lub kodzie własnego przypadku. "
+        if authored_labeled else
+        "Nie ma końcowych etykiet o `label_source=authored_case`; to nie dowodzi niezależności przypadków dodanych ręcznie. "
+    )
+    case_table = [[f"[{title}](docs/case_studies/{case_id}.md)", case_labels[case_id]]
+                  for case_id, title in chosen_cases]
     p6 = ops["P6"]
     p7 = ops["P7"]
     p8 = science["P8"]
@@ -274,10 +376,17 @@ def render(inputs: dict) -> str:
         "",
         "## Metodologia i pochodzenie",
         "",
-        f"Wszystkie {len(cases)} przypadki używają DSL Circom ({dsl_counts['circom']} wskazań). Źródła i rewizje utrwala [manifest](data/cases_manifest.csv), a [metadane](data/cases_meta.csv) zachowują dowód pochodzenia i poziom pewności. "
+        f"Wszystkie {len(cases)} przypadków używa DSL Circom ({dsl_counts['circom']} wskazań). Źródła i rewizje utrwala [manifest](data/cases_manifest.csv), a [metadane](data/cases_meta.csv) zachowują dowód pochodzenia i poziom pewności. "
         f"W original występuje {scopes['full_project']} domknięć zależności projektu, {scopes['local_wrapper']} lokalnych wrapperów i {scopes['unavailable']} wejście niedostępne. "
         "Tylko pierwszy zakres wchodzi do porównań direct–original; nazwa original nie oznacza poprawionej wersji. "
-        f"Kandydat na commit poprawki zapisano dla {patch_candidates} przypadków, lecz {validated_patches} poprawionych obwodów zweryfikowano jako kontrolę.",
+        f"Kandydat na commit poprawki zapisano dla {patch_candidates} przypadków, lecz liczba zweryfikowanych kontroli poprawionych wynosi {validated_patches}.",
+        "",
+        f"Oba kanoniczne przebiegi wskazują źródłowy commit `{next(iter(source_heads))}` oraz lokalny identyfikator obrazu `{next(iter(images))}`. "
+        f"W original {len(short_cases)} cele zatrzymały się na wspólnej kompilacji, zanim wywołano dalsze narzędzia; wpisy te są awariami przygotowania, nie wynikami negatywnymi. "
+        "[Rejestr](results/runs_final.csv), [środowisko](docs/05_environment.md).",
+        "",
+        md_table(["Tryb", "Run ID", "Cele dostępne", "Wyniki narzędzi", "Skrócone przez kompilację", "Niedostępne"],
+                 [execution["direct"], execution["original"]]).rstrip(),
         "",
         f"Przypadki pochodzą z {project_count} zapisanych projektów. Podział warstw i rodzin zachowuje etykiety niezweryfikowane; nie jest rozkładem populacji.",
         "",
@@ -291,9 +400,9 @@ def render(inputs: dict) -> str:
         "Zgodność jest miarą zgodności agentów, nie niezależnej walidacji ludzkiej. Wspólne abstencje podnoszą współczynnik liczony na wszystkich przypadkach. "
         "[Protokół i ograniczenia](docs/label_adjudication.md).",
         "",
-        md_table(["Zakres rodzin", "n", "κ", "bootstrap 95% CI"], kappa_table).rstrip(),
+        md_table(["Wymiar", "Zakres", "n", "κ", "bootstrap 95% CI"], kappa_table).rstrip(),
         "",
-        f"Niezależna ocena objęła {review_count} losowo wybranych nierozstrzygniętych mechanicznie wierszy; pierwotne i niezależne decyzje zgodziły się dla {agreed} ({pct(agreed/review_count)}). "
+        f"Próba niezależnej oceny obejmowała {review_count} losowo wybrane wiersze z kolejki oceny; pierwotne i niezależne decyzje zgodziły się dla {agreed} ({pct(agreed/review_count)}). "
         "Rozbieżności oceniono odrębnie, zachowując obie wersje i [rejestr rozstrzygnięć](review/disagreement_resolution.csv). "
         "To również porównanie agentów, a nie ocena człowieka. "
         "[Próba](review/independent_sample.csv), [decyzje](review/independent_adjudication.csv).",
@@ -305,36 +414,52 @@ def render(inputs: dict) -> str:
         "",
         "W [rejestrze](results/runs_final.csv) `raw_outcome` zachowuje komunikat wykonania, a `adjudicated_outcome` określa przypisanie do głównej wady. "
         "TP-strict wymaga wskazania przyczyny lub naruszenia w badanym interfejsie; próg TP-loose obejmuje relewantny, lecz niepełny proxy. "
-        "`tool_failure`, `not_run` i puste decyzje pozostają odrębnymi stanami. Przedziały Wilsona opisują niepewność proporcji przy zadanym mianowniku; granice identyfikacyjne dla nierozstrzygniętych stanów mają inne znaczenie.",
+        "`tool_failure`, `not_run` i puste decyzje pozostają odrębnymi stanami. W operacyjnym recall niepotwierdzone przypisania i awarie pozostają w mianowniku; recall warunkowy wyklucza awarie, lecz nadal nie dowodzi, że nierozstrzygnięty wynik jest negatywny. Przedziały Wilsona opisują niepewność proporcji przy zadanym mianowniku; granice identyfikacyjne dla nierozstrzygniętych stanów mają inne znaczenie.",
         "",
         "## Wyniki wykonywania i przypisania",
         "",
         f"W {len(vulnerable)} komórkach wersji podatnej rejestr zapisuje: " + ", ".join(f"{key or 'unresolved'}={count}" for key,count in sorted(outcomes.items())) + ". "
         f"Pozostałe {len(runs)-len(vulnerable)} wiersze dotyczą planowanych konfiguracji poprawionych; bez zweryfikowanej kontroli nie dostarczają stopy fałszywych alarmów. "
-        "Szczegóły awarii, łącznie z etapem i powodem, znajdują się w [tabeli](results/phase5/failures.csv).",
+        "Szczegóły awarii w podziale na tryb, rodzinę, narzędzie i typ znajdują się w [tabeli](results/phase5/failure_taxonomy.csv).",
         "",
         md_table(["Narzędzie", "Typ awarii", "Komórki"], failure_rows).rstrip(),
+        "",
+        "Podział awarii według trybu i rodziny obejmuje także `UNVERIFIED`; rodzina oznacza etykietę przypadku, nie przyczynę awarii.",
+        "",
+        md_table(["Tryb", "Rodzina", "Awarie"], failure_mode_rows).rstrip(),
+        "",
+        md_table(["Typ awarii", "Komórki"], failure_type_rows).rstrip(),
         "",
         "### Rodziny × metody — direct",
         "",
         "Każda komórka rodzina–metoda liczy przypadek raz, także gdy metoda ma kilka narzędzi. `n` jest mianownikiem efektywnym; recall warunkowy wyklucza awarie. "
         "Wartości dla `UNVERIFIED`, źródła i pewności etykiety, original oraz wszystkie granice identyfikacyjne są w [pełnej tabeli](results/phase5/family_method.csv).",
         "",
-        md_table(["Rodz.", "Metoda", "n", "Strict", "Loose", "Strict eff. [95% CI]", "Loose eff. [95% CI]", "Strict war. [95% CI]", "Awarie", "Nierozstrz."], method_table).rstrip(),
+        md_table(["Rodz.", "Metoda", "n", "Strict", "Loose", "Strict eff. [95% CI]", "Loose eff. [95% CI]", "Strict war. [95% CI]", "In-scope missed", "Poza zakresem", "Awarie", "Nierozstrz."], method_table).rstrip(),
+        "",
+        "### Wrażliwość na pewność etykiety",
+        "",
+        f"Po ograniczeniu do etykiet o wysokiej pewności w przekrojach rodzina–metoda pozostaje {sum(c['label_confidence'] == 'high' for c in cases)} przypadków w całym korpusie. "
+        "Ta analiza nie zastępuje mianownika wszystkich przypadków; niezweryfikowane rodziny pozostają w rozliczeniu korpusu, lecz nie mają wiersza stopy rodzinnej. "
+        "[Wszystkie przekroje pewności i źródła](results/phase5/family_method.csv).",
+        "",
+        md_table(["Rodz.", "Metoda", "n wysokiej pewności", "Strict", "Strict eff. [95% CI]", "Nierozstrz."], high_table).rstrip(),
         "",
         "### Rodziny × narzędzia — direct",
         "",
         "Narzędzia w tej samej metodzie i dwa tryby tego samego przypadku nie są niezależnymi replikami. Pełne przekroje, w tym wrażliwość na pewność etykiety, są w [tabeli](results/phase5/family_tool.csv).",
         "",
-        md_table(["Rodz.", "Narzędzie", "n", "Strict", "Loose", "Strict eff. [95% CI]", "Loose eff. [95% CI]", "Strict war. [95% CI]", "Awarie", "Nierozstrz."], tool_table).rstrip(),
+        md_table(["Rodz.", "Narzędzie", "n", "Strict", "Loose", "Strict eff. [95% CI]", "Loose eff. [95% CI]", "Strict war. [95% CI]", "In-scope missed", "Poza zakresem", "Awarie", "Nierozstrz."], tool_table).rstrip(),
+        "",
+        "[Wykres skuteczności strict PNG](figures/phase5/family_tool_strict.png) · [PDF](figures/phase5/family_tool_strict.pdf).",
         "",
         "### Direct i original",
         "",
-        f"Na {p6['common_denominator']} wspólnie podjętych parach pełnego projektu P6 notuje awarie przygotowania/kompilacji: {q(p6)}; różnica original minus direct ma granice {pp_interval(*p6['original_minus_direct_proportion_bounds'])}. "
-        f"Dla {p7['common_denominator']} par symbolicznych z potwierdzonym wejściem do analizy P7 notuje timeout lub jawnie nierozstrzygalny werdykt: {q(p7)}; różnica {pp_interval(*p7['original_minus_direct_proportion_bounds'])}. "
+        f"Na {p6['common_denominator']} wspólnie podjętych parach pełnego projektu P6 notuje awarie przygotowania/kompilacji: {q(p6)}; różnica original minus direct ma granice {pp_interval(*p6['original_minus_direct_proportion_bounds'])} "
+        f"Dla {p7['common_denominator']} par symbolicznych z potwierdzonym wejściem do analizy P7 notuje timeout lub jawnie nierozstrzygalny werdykt: {q(p7)}; różnica {pp_interval(*p7['original_minus_direct_proportion_bounds'])} "
         "Są to zakresy dla nieznanych etapów, a nie przedziały ufności. "
         f"P8 ocenia {p8['joint_attempt_pairs']} par podjętych w obu trybach: strict {p8strict['direct']['positive']} direct i {p8strict['original']['positive']} original, "
-        f"a granica różnicy original minus direct wynosi {p8bounds[0]}–{p8bounds[1]} par; wniosek: {status(p8['status'])}. "
+        f"a granica różnicy original minus direct wynosi od {p8bounds[0]} do {p8bounds[1]} par; wniosek: {status(p8['status'])}. "
         "Różnica przypisania może wynikać z zakresu wejścia, dostępności narzędzia i źródeł, nie wyłącznie ze skali projektu. "
         "[Etapy wykonania](results/operability/endpoints.json), [przypisanie](results/scientific/endpoints.json), [pełne pary](results/phase5/paired.csv).",
         "",
@@ -349,7 +474,21 @@ def render(inputs: dict) -> str:
         f"W [rejestrze pozostałych przypadków](results/phase5/gaps.csv) widnieje {len(phase5['gaps'])} bez potwierdzonego strict, "
         f"w tym {gaps['unresolved']} z nierozstrzygniętym wynikiem i {gaps['no_strict_detection']} bez przypisanego strict po dostępnej ocenie. "
         "To lista luk obserwacyjnych, nie dowód, że danej wady żadna metoda nie może wykryć. "
-        "[Komplementarność](results/phase5/complementarity.csv).",
+        "[Komplementarność](results/phase5/complementarity.csv), [sygnatury detekcji](results/phase5/detection_signatures.csv), "
+        "[wykres sygnatur PNG](figures/phase5/detection_signatures.png), [PDF](figures/phase5/detection_signatures.pdf).",
+        "",
+        "## Interpretacja luki według własności",
+        "",
+        "Macierz zamrożona przed analizą określa, czy dana metoda ma zidentyfikowaną własność zastępczą mogącą objąć rodzinę. "
+        "Wynik obserwowany mówi wyłącznie, czy w badanym wejściu przypisano konkretny raport do głównej wady. "
+        "Słowo „częściowy” nie jest prognozą liczbowej skuteczności, a brak przypisanego raportu nie dowodzi niemożliwości detekcji. "
+        f"Dla {outcomes['out_of_scope_by_design']} komórek oceniono brak odpowiedniej własności w danym interfejsie; "
+        "są to decyzje dla konkretnych wejść, nie dowód dla całej rodziny. "
+        "Rodzina F ma w zamrożonej macierzy brak zidentyfikowanego proxy we wszystkich skonfigurowanych metodach, "
+        "ale korpus nie dostarcza sklasyfikowanego przypadku F. Nie da się więc zmierzyć empirycznego recall tej rodziny. "
+        "[Hipotezy](hypotheses/hypotheses.yaml), [kryteria](docs/04_detection_criteria.md).",
+        "",
+        md_table(["Rodz.", "Metoda", "Zakres teoretyczny", "n direct", "Strict", "Loose", "Nierozstrz."], synthesis).rstrip(),
         "",
         "## Weryfikacja hipotez zarejestrowanych przed analizą",
         "",
@@ -365,7 +504,7 @@ def render(inputs: dict) -> str:
         "",
         "## Reprezentatywność i szacowanie luki",
         "",
-        f"Korpus zawiera {len(cases)} przykładów Circom, podczas gdy w referencji SoK obwodów Circom jest {next(r['count'] for r in phase5['representativeness'] if r['population']=='sok' and r['category'].lower()=='circom')} na {next(r['denominator'] for r in phase5['representativeness'] if r['population']=='sok' and r['category'].lower()=='circom')} obwodowych ustaleń. "
+        f"Korpus zawiera {len(cases)} przykładów Circom, podczas gdy w referencji SoK obwodów Circom jest {sok_circom['count']} na {sok_circom['denominator']} obwodowych ustaleń. "
         "Próba nie jest losowana z SoK; koncentracja na Circom i nadreprezentacja przypadków zkbugs ograniczają przenoszenie wyników. Daty ujawnienia są niekompletne, więc nie wyznaczono trendu czasowego. "
         "[Tabela ram odniesienia](results/phase5/representativeness.csv), [SoK](https://www.usenix.org/system/files/usenixsecurity24-chaliasos.pdf).",
         "",
@@ -381,8 +520,10 @@ def render(inputs: dict) -> str:
         "## Zagrożenia dla trafności",
         "",
         f"Próba liczy {len(cases)} przypadków jednego DSL i nie zapewnia wnioskowania populacyjnego. "
-        f"{kappa['review_counts']['final_unverified']} etykiet rodzin pozostaje `UNVERIFIED`; raterzy i adjudykatorzy są agentami, a próbka ludzka nie została oceniona. "
-        "Dwie nazwy trybów nie oznaczają równoważności interfejsów; full_project to domknięcie zależności entrypointu, a nie cały kod projektu. "
+        f"{kappa['review_counts']['final_unverified']} etykiet rodzin pozostaje `UNVERIFIED`. "
+        + authored_note
+        + "Raterzy i adjudykatorzy są agentami, a próbka ludzka nie została oceniona. "
+        "Tryby direct i original nie oznaczają równoważności interfejsów; full_project to domknięcie zależności entrypointu, a nie cały kod projektu. "
         "Historyczny przebieg original był przerwany z przyczyn niezachowanych w obecnych logach; do analizy wybrano nową kompletną parę przebiegów. "
         "Obraz ma zapisany lokalny identyfikator, lecz część narzędzi i zależności nie była przypięta do niezmiennych rewizji, a centralne ziarno losowe jest nieznane. "
         "Nie przeprowadzono powtórzeń dających estymację wariancji fuzzingu. "
@@ -394,7 +535,7 @@ def render(inputs: dict) -> str:
         "",
         "Kolejny etap powinien dodać wiersze dla narzędzi LLM i analiz ręcznych z tym samym dwustopniowym schematem, prowadząc osobną ślepą ocenę. "
         "Warto zbudować poprawione kontrole po weryfikacji commitów oraz odtworzyć eksperymenty ze znanymi ziarnami. "
-        "Przenoszenie na inne DSL wymaga nowych corpusów i narzędzi, a wykrywanie wad integracyjnych wymaga jawnego modelu związku kontrakt–dowód i transakcyjnego zamiaru. "
+        "Przenoszenie na inne DSL wymaga nowych korpusów i narzędzi, a wykrywanie wad integracyjnych wymaga jawnego modelu związku kontrakt–dowód i transakcyjnego zamiaru. "
         "[Schemat danych](docs/01_data_schema.md), [pakiet opcjonalnej kontroli ludzkiej](validation/README.md).",
         "",
         "## Odtwarzalność",
