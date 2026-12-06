@@ -200,6 +200,14 @@ The curator also retrieved the existing pinned source links for these cases. Twe
 ## 2026-12-06 — Phase 5 final metadata contract
 
 - **Decision** — Join the committed case metadata to the 46 benchmark IDs and check source assignments against the manifest at `hypotheses-frozen`. Use `label_confidence` for confidence strata. Preserve `UNVERIFIED` families in corpus counts. For patched controls, require explicit `patched_control_validated=yes` from independent review. D8 blank outcomes still require a review status and reason.
+- **Alternatives** — Infer family from case names, treat reported fix references as validated controls, or drop unresolved labels without accounting for them.
 - **Rationale** — Source or cohort drift changes denominators. The candidate fix flag establishes a reference for review. Control eligibility requires verification of the repair and behavior at the analyzed interface.
 - **Results impact** — The current metadata qualifies zero patched controls. Synthetic tests exercise the schema and validation. Empirical analysis awaits final adjudicated runs.
 - **Reversibility** — Revert the Phase 5 adapter independently of the case labels, frozen hypotheses and run evidence. Later control validation can be supplied through the optional field in a reviewed metadata input, with its supporting evidence recorded alongside the control decision.
+
+## Dobór źródłowych studiów przypadku przed odczytem wyników detekcji
+
+- **Decyzja.** Do opisów wybrano po jednym przypadku z rodzin A, B, D i E — Self (#02), ZK Email (§3.9), ZKsync SSO („Non-Determinism of Some Inputs”) oraz Arianee (V-ARIA-VUL-001).
+- **Alternatywy i uzasadnienie.** Rozważono przykłady A, B i D z Panther Protocol, a w rodzinie E również Privacy Pools (M-01). Wybrany zestaw obejmuje cztery projekty i różne zadania bezpieczeństwa. Arianee dostarcza udokumentowanego przykładu krytycznego ryzyka związanego z brakiem wspólnej intencji dwóch dowodów. Privacy Pools dokumentuje rozbieżną klasyfikację transakcji na granicy kontraktu i obwodu. Pełne identyfikatory, kryteria oraz odnośniki do ustaleń zawiera [opis doboru](case_studies/SELECTION.md).
+- **Wpływ na wyniki.** Decyzja określa przypadki omawiane jakościowo. Dobór wykonano na podstawie metadanych i raportów pierwotnych przed odczytem wyników narzędzi i agregatów. Nie stanowi podstawy do wnioskowania o częstości rodzin ani skuteczności narzędzi.
+- **Odwracalność.** Zestaw opisów można zaktualizować w osobnej, datowanej decyzji z uzasadnieniem. Zmiana po poznaniu wyników wymaga oznaczenia doboru jako dokonanego po analizie wyników.
