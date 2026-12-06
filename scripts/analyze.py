@@ -100,49 +100,72 @@ def detected(r, definition):
 def stats(rows, definition):
     vals = [detected(r, definition) for r in rows]
     k = sum(v is True for v in vals)
-    n = sum(v is not None for v in vals)
-    lo, hi = wilson(k, n)
-    total = len(rows)
+    n = len(rows)
+    known = sum(v is not None for v in vals)
     failed = sum(r['raw_outcome'] == 'tool_failure' for r in rows)
     not_run = sum(r['raw_outcome'] == 'not_run' for r in rows)
-    unresolved = total - n - failed - not_run
-    return dict(cases=total, known=n, positive=k, unresolved=unresolved, failures=failed, not_run=not_run, conditional_n=total-failed, lower=k/total if total else '', upper=(k+unresolved+not_run)/total if total else '', recall=k/n if n else '', ci_low=lo if lo is not None else '', ci_high=hi if hi is not None else '')
+    unresolved = n - known - failed - not_run
+    cond = n - failed
+    el, eh = wilson(k, n)
+    cl, ch = wilson(k, cond)
+    return dict(cases=n, known=known, positive=k, unresolved=unresolved,
+                failures=failed, not_run=not_run, conditional_n=cond,
+                effective_recall=k/n if n else '', effective_ci_low=el if el is not None else '', effective_ci_high=eh if eh is not None else '',
+                conditional_recall=k/cond if cond else '', conditional_ci_low=cl if cl is not None else '', conditional_ci_high=ch if ch is not None else '',
+                failure_rate=failed/n if n else '', lower=k/n if n else '', upper=(k+unresolved+not_run)/n if n else '')
+
+
+def analysis_views(rows):
+    """Materialize one case/tool per view; missing original runs remain not-run."""
+    direct = [r for r in rows if r['version']=='vulnerable' and r['mode']=='direct']
+    originals = {(r['case_id'],r['tool']): r for r in rows if r['version']=='vulnerable' and r['mode']=='original'}
+    for r in direct:
+        yield 'direct', r
+        if r['_manifest'].get('original_input_scope', r['input_scope']) == 'full_project':
+            original = originals.get((r['case_id'],r['tool']))
+            if original is None:
+                original = {**r, 'mode':'original', 'raw_outcome':'not_run', 'adjudicated_outcome':'not_run'}
+            yield 'original_full_project', original
 
 
 def tool_rows(rows):
     groups = defaultdict(list)
-    for r in rows:
-        if r['version'] != 'vulnerable' or r['mode'] != 'direct': continue
+    for view, r in analysis_views(rows):
         for f in r['_families']:
             for split, value in [('all', 'all'), ('confidence', r['_case']['confidence'] or 'unknown'), ('source', r['_manifest']['source'] or 'unknown')]:
-                groups[(f, r['method'], r['tool'], split, value)].append(r)
+                groups[(view, f, r['method'], r['tool'], split, value)].append(r)
     out = []
-    for (f, method, tool, split, value), group in sorted(groups.items()):
+    for (view, f, method, tool, split, value), group in sorted(groups.items()):
         for definition in ('strict', 'loose'):
-            out.append(dict(family=f, method=method, tool=tool, split=split, split_value=value, definition=definition, **stats(group, definition)))
+            out.append(dict(view=view, family=f, method=method, tool=tool, split=split, split_value=value, definition=definition, **stats(group, definition)))
     return out
 
 
 def method_rows(rows):
     groups = defaultdict(list)
-    for r in rows:
-        if r['version'] == 'vulnerable' and r['mode'] == 'direct':
-            for family in r['_families']:
-                groups[(family, r['method'], r['case_id'])].append(r)
+    for view, r in analysis_views(rows):
+        for family in r['_families']:
+            for split, value in [('all','all'), ('confidence',r['_case']['confidence'] or 'unknown'), ('source',r['_manifest']['source'] or 'unknown')]:
+                groups[(view, family, r['method'], split, value, r['case_id'])].append(r)
     combined = defaultdict(list)
-    for (family, method, case), rs in groups.items():
+    for (view, family, method, split, value, case), rs in groups.items():
         for definition in ('strict', 'loose'):
-            values = [detected(r, definition) for r in rs]
-            # A positive is established by any tool; a negative requires all expected
-            # tools in the method to have known negative outcomes.
-            v = True if True in values else (False if all(x is False for x in values) else None)
-            combined[(family, method, definition)].append(v)
-    out = []
-    for (f, method, definition), values in sorted(combined.items()):
-        k, n = values.count(True), sum(v is not None for v in values)
-        lo, hi = wilson(k, n)
-        out.append(dict(family=f, method=method, definition=definition, cases=len(values), known=n, positive=k, unknown=len(values)-n, recall=k/n if n else '', ci_low=lo if lo is not None else '', ci_high=hi if hi is not None else ''))
-    return out
+            vals = [detected(r, definition) for r in rs]
+            # A method failure means every constituent tool failed. An unknown
+            # component can still detect the case unless another already did.
+            if True in vals:
+                out, raw = 'detected_strict', 'reported'
+            elif all(r['raw_outcome']=='tool_failure' for r in rs):
+                out, raw = 'tool_failure', 'tool_failure'
+            elif any(r['raw_outcome']=='not_run' for r in rs):
+                out, raw = 'not_run', 'not_run'
+            elif None in vals:
+                out, raw = '', 'reported'
+            else:
+                out, raw = 'in_scope_missed', 'no_report'
+            combined[(view, family, method, split, value, definition)].append({'adjudicated_outcome':out, 'raw_outcome':raw})
+    return [dict(view=view, family=f, method=m, split=split, split_value=value, definition=definition, **stats(rs, 'strict'))
+            for (view,f,m,split,value,definition),rs in sorted(combined.items())]
 
 
 def greedy_cover(sets):
@@ -200,9 +223,11 @@ def analyze(cases, manifest, rows, hypotheses=None):
     if hypotheses is not None:
         result['hypothesis_observations.csv'] = []
         for row in result['family_tool.csv']:
-            if row['split'] != 'all' or row['definition'] != 'strict': continue
+            if row['view'] != 'direct' or row['split'] != 'all' or row['definition'] != 'strict': continue
             prediction = hypotheses['family_tool'][row['family']][row['tool']]['coverage']
             result['hypothesis_observations.csv'].append(dict(family=row['family'], tool=row['tool'], proxy_prediction=prediction, positive=row['positive'], known=row['known'], unresolved=row['unresolved'], assessment='untested' if not row['known'] else 'inconclusive_proxy_prediction_is_not_a_recall_prediction'))
+    if hypotheses is not None:
+        result['prediction_endpoints.csv'] = [dict(id=p['id'], prediction=p['prediction'], endpoint=p.get('endpoint', p['contrary_observation']), contrary_observation=p['contrary_observation'], status='not_testable', reason='Endpoint-specific eligibility, native evidence, stage or verdict adjudication has not been supplied; recall alone does not establish this prediction.') for p in hypotheses['predictions']]
     return result
 
 
@@ -212,8 +237,8 @@ def write_csv(path, rows, columns):
 
 
 COLUMNS = {
- 'family_tool.csv':'family method tool split split_value definition cases known positive unresolved failures not_run conditional_n lower upper recall ci_low ci_high',
- 'family_method.csv':'family method definition cases known positive unknown recall ci_low ci_high',
+ 'family_tool.csv':'view family method tool split split_value definition cases known positive unresolved failures not_run conditional_n effective_recall effective_ci_low effective_ci_high conditional_recall conditional_ci_low conditional_ci_high failure_rate lower upper',
+ 'family_method.csv':'view family method split split_value definition cases known positive unresolved failures not_run conditional_n effective_recall effective_ci_low effective_ci_high conditional_recall conditional_ci_low conditional_ci_high failure_rate lower upper',
  'failures.csv':'tool method raw_outcome failure_type count',
  'paired_summary.csv':'tool pairs direct_strict direct_unknown direct_failure original_strict original_unknown original_failure',
  'paired.csv':'case_id tool method direct_outcome original_outcome direct_raw original_raw direct_failure original_failure',
@@ -223,7 +248,40 @@ COLUMNS = {
  'gaps.csv':'case_id family status',
  'corpus.csv':'family confidence source cases',
  'hypothesis_observations.csv':'family tool proxy_prediction positive known unresolved assessment',
+ 'prediction_endpoints.csv':'id prediction endpoint contrary_observation status reason',
+ 'sok_extrapolation.csv':'population_count status estimate lower_bound upper_bound assumptions reason',
+ 'representativeness.csv':'population dimension category count denominator source',
 }
+
+
+def write_markdown(path, rows, columns):
+    def cell(value):
+        return str(value).replace('|', r'\|').replace('\n', ' ')
+    with path.open('w', encoding='utf-8') as f:
+        f.write('| ' + ' | '.join(columns) + ' |\n')
+        f.write('| ' + ' | '.join(['---'] * len(columns)) + ' |\n')
+        for row in rows:
+            f.write('| ' + ' | '.join(cell(row.get(c,'')) for c in columns) + ' |\n')
+
+
+def write_figures(output, rows):
+    try:
+        import matplotlib
+        matplotlib.use('Agg')
+        import matplotlib.pyplot as plt
+    except ImportError:
+        (output/'figures_unavailable.txt').write_text('Matplotlib is unavailable; CSV and Markdown tables contain the same estimates.\n', encoding='utf-8')
+        return
+    selected = [r for r in rows if r['view']=='direct' and r['split']=='all' and r['definition']=='strict']
+    fig, ax = plt.subplots(figsize=(max(8, len(selected)*0.4), 5))
+    ax.bar(range(len(selected)), [r['effective_recall'] for r in selected])
+    ax.set_xticks(range(len(selected)), [r['family']+':'+r['tool'] for r in selected], rotation=90)
+    ax.set_ylabel('Effective strict recall (detected / all cases)')
+    ax.set_ylim(0, 1)
+    fig.tight_layout()
+    fig.savefig(output/'family_tool_strict.png', dpi=160)
+    fig.savefig(output/'family_tool_strict.pdf')
+    plt.close(fig)
 
 
 def main():
@@ -232,6 +290,7 @@ def main():
     p.add_argument('--runs', required=True, type=Path, help='final runs_final.csv')
     p.add_argument('--manifest', required=True, type=Path)
     p.add_argument('--output-dir', required=True, type=Path)
+    p.add_argument('--sok-population', type=Path, default=Path(__file__).resolve().parents[1]/'data/sok_population.csv')
     args = p.parse_args()
     root = Path(__file__).resolve().parents[1]
     subprocess.run(['git', 'rev-parse', '--verify', 'refs/tags/hypotheses-frozen^{commit}'], cwd=root, check=True, stdout=subprocess.DEVNULL)
@@ -240,17 +299,36 @@ def main():
         p.error('requires finalized files named cases_meta.csv and runs_final.csv')
     cases = read_csv(args.cases, ['case_id','family','confidence','patched_control_validated'])
     runs = read_csv(args.runs, ['case_id','tool','method','mode','version','raw_outcome','adjudicated_outcome','failure_type','input_scope','review_status','review_reason'])
-    manifest = read_csv(args.manifest, ['case_id','source'])
+    manifest = read_csv(args.manifest, ['case_id','source','dsl'])
     ci, _, rows = prepare(cases, runs, manifest)
     import yaml
     with (root/'hypotheses/hypotheses.yaml').open(encoding='utf-8') as f:
         hypotheses = yaml.safe_load(f)
     result = analyze(ci, manifest, rows, hypotheses)
+    population = read_csv(args.sok_population, ['dimension','layer','sok_id','source_category','count','count_status','mapping_to_working_family'])
+    totals = [r for r in population if r['dimension']=='population' and r['count_status']=='exact']
+    if len(totals) != 1 or not totals[0]['count'].isdigit():
+        raise ValueError('SoK population requires exactly one exact population count')
+    unmapped = [r for r in population if r['dimension']=='vulnerability_type' and r['mapping_to_working_family']=='UNVERIFIED']
+    strata = ', '.join(f"{r['sok_id']}={r['count']}" for r in unmapped)
+    result['sok_extrapolation.csv'] = [dict(population_count=totals[0]['count'], status='not_estimable', estimate='', lower_bound='', upper_bound='', assumptions='Transportability of benchmark recall and a complete non-overlapping population crosswalk are required.', reason=f'Unmapped types: {strata}. Working families overlap across type and root-cause axes, so adding counts double-counts cases.')]
+    result['representativeness.csv'] = []
+    for dimension in ('dsl','source'):
+        counts = Counter(r[dimension] or 'unknown' for r in manifest)
+        result['representativeness.csv'].extend(dict(population='benchmark', dimension=dimension, category=key, count=n, denominator=len(manifest), source='case manifest') for key,n in sorted(counts.items()))
+    circom = [r for r in population if r['dimension']=='circuit_framework' and r['source_category']=='Circom']
+    circuit = [r for r in population if r['dimension']=='layer' and r['layer']=='Circuit']
+    if len(circom)!=1 or len(circuit)!=1: raise ValueError('SoK circuit framework counts missing or ambiguous')
+    result['representativeness.csv'].append(dict(population='SoK circuit', dimension='framework', category='Circom', count=circom[0]['count'], denominator=circuit[0]['count'], source='data/sok_population.csv'))
     output = args.output_dir.resolve()
-    if any((output / name).resolve() in {args.cases.resolve(), args.runs.resolve(), args.manifest.resolve()} for name in result):
+    if any((output / name).resolve() in {args.cases.resolve(), args.runs.resolve(), args.manifest.resolve(), args.sok_population.resolve()} for name in result):
         p.error('output would overwrite an input')
     args.output_dir.mkdir(parents=True, exist_ok=True)
-    for name, data in result.items(): write_csv(args.output_dir/name, data, COLUMNS[name].split())
+    for name, data in result.items():
+        columns = COLUMNS[name].split()
+        write_csv(args.output_dir/name, data, columns)
+        write_markdown(args.output_dir/Path(name).with_suffix('.md'), data, columns)
+    write_figures(args.output_dir, result['family_tool.csv'])
     print(f'Wrote {len(result)} tables to {args.output_dir}')
 
 if __name__ == '__main__': main()

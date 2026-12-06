@@ -62,3 +62,38 @@ def test_cover_and_patched_validation():
     cases[0]['patched_control_validated']='yes'
     ci, _, rows = a.prepare(cases, runs+[patched], manifest)
     assert len(a.analyze(ci, manifest, rows)['patched.csv']) == 1
+
+def test_effective_conditional_and_wilson_with_unresolved():
+    cases, manifest, runs = fixture()
+    runs[1].update(raw_outcome='tool_failure', failure_type='timeout', adjudicated_outcome='tool_failure')
+    runs[2].update(raw_outcome='not_run', adjudicated_outcome='not_run')
+    runs[3].update(adjudicated_outcome='', review_status='review', review_reason='ambiguous')
+    runs[4]['adjudicated_outcome'] = 'in_scope_missed'
+    _, _, rows = a.prepare(cases, runs, manifest)
+    s = a.stats(rows, 'strict')
+    assert s['positive'] == 2 and s['effective_recall'] == 2/6
+    assert s['conditional_recall'] == 2/5 and s['failure_rate'] == 1/6
+    assert (s['effective_ci_low'], s['effective_ci_high']) == a.wilson(2,6)
+    assert (s['conditional_ci_low'], s['conditional_ci_high']) == a.wilson(2,5)
+    assert s['unresolved'] == 1 and s['not_run'] == 1
+
+def test_method_failure_unknown_and_original_view():
+    cases, manifest, runs = fixture()
+    for r in runs:
+        if r['method'] == 'symbolic':
+            r.update(raw_outcome='tool_failure', failure_type='timeout', adjudicated_outcome='tool_failure')
+    # Missing original rows are not-run, not false negatives or excluded.
+    _, _, rows = a.prepare(cases, runs, manifest)
+    methods = a.method_rows(rows)
+    one = next(r for r in methods if r['family']=='A' and r['method']=='symbolic' and r['view']=='direct' and r['definition']=='strict' and r['split']=='all')
+    assert one['cases']==1 and one['failures']==1 and one['conditional_n']==0
+    original = next(r for r in methods if r['family']=='A' and r['method']=='symbolic' and r['view']=='original_full_project' and r['definition']=='strict' and r['split']=='all')
+    assert original['not_run']==1 and original['known']==0
+
+def test_prediction_endpoints_are_explicit():
+    cases, manifest, runs = fixture()
+    ci, _, rows = a.prepare(cases, runs, manifest)
+    hypothesis = {'family_tool': {f:{t:{'coverage':'partial'} for t in TOOLS} for f in 'AB'}, 'predictions': [{'id':f'P{i}', 'prediction':'premise', 'endpoint':'exact endpoint', 'contrary_observation':'counterevidence'} for i in range(1,9)]}
+    result = a.analyze(ci, manifest, rows, hypothesis)
+    assert len(result['prediction_endpoints.csv']) == 8
+    assert all(r['endpoint']=='exact endpoint' and r['status']=='not_testable' for r in result['prediction_endpoints.csv'])
