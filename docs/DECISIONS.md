@@ -296,3 +296,17 @@ A localized Ecne proof failure received at most a loose match, supported by inde
 - **Rationale:** Clean-checkout replay creates a symlink, which the trailing-slash rule does not ignore. The primary and independent reviewers were agents; the optional human-validation pack remains unanswered.
 - **Results impact:** None. Raw bytes, labels, criteria, adjudications, and aggregate outputs are unchanged. The change prevents accidental staging of the external snapshot link and avoids overstating independence.
 - **Reversibility:** Revert this documentation/ignore change if the replay layout changes, while preserving the explicit distinction between agent and human review.
+
+## Reproducible Polish synthesis and sealed-review agreement
+
+- **Decision:** Render `REPORT.md` with `scripts/detection_gap/generate_report.py` from the committed case, run, adjudication, Phase 5, operability and scientific endpoint artifacts. The generator rejects a scientific P8 join whose `runs_final_sha256` differs from the final run CSV. Its `--check` mode recomputes every Phase 5 CSV before comparing the report byte for byte. It presents both empirical attribution and the frozen family–method proxy matrix, keeping unresolved observations separate.
+- **Alternatives considered:** Hand-edit counts in a prose report, cite tables without a synthesis, or allow the report to use an endpoint file produced before the final adjudication.
+- **Rationale:** These alternatives can silently leave stale numbers or conflate theoretical proxy capability with a detected focal defect. Recomputed tables and the final-run hash make the published numeric text auditable without changing scores.
+- **Impact on results:** No label, tool run, denominator, hypothesis or detection decision changes. Decimal commas and Polish prose change presentation only. The exploratory SoK interval remains an assumption scenario, and the backend F contribution is explicitly marked as assumption-only with no empirical Wilson interval.
+- **Reversibility:** Regenerate the report after any independently justified change to the input artifacts; preserve older commits and the frozen hypotheses. A future thesis layout can reuse the same verified tables.
+
+- **Decision:** Compute independent-review agreement against the primary decisions *before* reconciliation. For the disagreements, recover the original primary decision from `review/disagreement_resolution.csv`; for all other sampled rows use the retained primary log. Verify that every resolution row's final decision matches the current log.
+- **Alternatives considered:** Compare the independent rating with the corrected current log, or report only the post-reconciliation consensus.
+- **Rationale:** The corrected log already incorporates the independent review. Comparing it with that review would overstate independent agreement and erase the observed eleven disagreements.
+- **Impact on results:** The reported 72/83 exact agreement describes the sealed pre-reconciliation ratings. It is an agent–agent diagnostic, not human reliability. Final detection scores continue to use the reconciled run ledger.
+- **Reversibility:** The sealed sample, independent judgments, original and final decisions remain committed separately; the comparison can be recomputed or restated without changing any source evidence.
