@@ -11,9 +11,11 @@ from pathlib import Path, PurePosixPath
 import re
 import subprocess
 import sys
+from urllib.parse import unquote, urlsplit
 
 DENY = re.compile(r'(^|/)(results?|output|outputs|audit|experiments|data/raw)(/|$)|(^|/)(runs[^/]*\.csv|tool_output\.json|[^/]*summary[^/]*|zkbugs_config\.json)$', re.I)
-RATER_INPUTS = ['labels/human_labels.template.csv', 'taxonomy/sok_taxonomy.yaml',
+RATER_INPUTS = ['labels/human_labels.template.csv', 'labels/primary_source_index.csv',
+                'taxonomy/sok_taxonomy.yaml',
                 'taxonomy/families.yaml', 'taxonomy/extensions.yaml']
 
 
@@ -68,6 +70,34 @@ def manifest(args):
     return paths, outputs
 
 
+def validate_source_index(path, template_ids):
+    with path.open(newline='', encoding='utf-8-sig') as f:
+        reader = csv.DictReader(f)
+        if reader.fieldnames != ['case_id', 'direct_primary_url', 'source_code_url', 'evidence_note']:
+            die('invalid primary source index header')
+        rows = list(reader)
+    ids = [row['case_id'] for row in rows]
+    if len(rows) != 46 or len(set(ids)) != 46 or set(ids) != set(template_ids):
+        die('primary source index must contain exactly the 46 template IDs')
+    for row in rows:
+        if None in row or any(value is None for value in row.values()):
+            die('invalid primary source index row')
+        for field in ('direct_primary_url', 'source_code_url'):
+            url = row[field]
+            if not url:
+                if 'UNVERIFIED' not in row['evidence_note']:
+                    die('missing source URL requires UNVERIFIED evidence note')
+                continue
+            decoded = unquote(url).lower()
+            parsed = urlsplit(decoded)
+            hosted_audit = re.fullmatch(r'https://github\.com/zksecurity/zkbugs/blob/a0eed744ba1a816acaa2fae597f4e79b4fd01aea/reports/documents/[a-z0-9._-]+\.pdf', decoded)
+            if (parsed.scheme != 'https' or not parsed.hostname or parsed.username or parsed.password
+                    or any(c.isspace() for c in url)
+                    or ('zkbugs' in decoded and not hosted_audit)
+                    or re.search(r'evaluation|results?|tool[_-]?outputs?|zkbugs_config|readme', decoded)):
+                die('forbidden or invalid source URL')
+
+
 def verify(root, paths, outputs, role):
     if git('config', '--bool', 'extensions.worktreeConfig', cwd=root).strip() != 'true' or git('config', '--worktree', '--bool', 'core.sparseCheckout', cwd=root).strip() != 'true':
         die('per-worktree sparse configuration is not enabled')
@@ -94,6 +124,7 @@ def verify(root, paths, outputs, role):
             rows = list(reader)
         if not rows or rows[0] != ['case_id'] or len(rows) != 47 or any(len(r) != 1 or not r[0].strip() for r in rows[1:]) or len({r[0] for r in rows[1:]}) != 46:
             die('template must contain exactly a case_id header and 46 unique IDs only')
+        validate_source_index(root / 'labels/primary_source_index.csv', [r[0] for r in rows[1:]])
     print('Verified', len(actual), 'materialized files; Git history and host paths are NOT isolated.')
 
 
