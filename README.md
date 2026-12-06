@@ -520,6 +520,84 @@ docker build -t zkhydra:latest .
 docker compose -f docker-compose.yml -f docker-compose.local.yml build zkhydra
 ```
 
+## Reproducing the detection-gap study
+
+The analysis branch `thesis/detection-gap-analysis` retains the 46-case manifest,
+frozen hypotheses, two agent label files, review decisions, and derived tables.
+The selected direct and original run bytes are **not in Git**. Obtain the full
+immutable `data/raw` snapshot from its custodian and keep it available at a
+read-only absolute path. Its `SHA256SUMS` must hash to
+`f44b87ab72774f3233b0dd9f27375196208c6a141fee87ec85760afb23877f16`.
+The study's run image ID, compiler/tool versions, and known unknowns are in
+[the environment record](docs/05_environment.md). Rebuilding the Dockerfile is
+not a byte-identical substitute for that image or the saved run outputs.
+
+With Python 3.11+ and the Python dependencies in `pyproject.toml` available to
+that interpreter, run from a clean checkout containing the `hypotheses-frozen`
+tag:
+
+```bash
+make all RAW_SOURCE=/absolute/path/to/data/raw
+```
+
+`make all` runs the preregistration gate first. The replay verifies the pinned
+raw inventory, links the full external snapshot into ignored `data/raw` after
+verifying the pinned parser inputs, and
+regenerates normalization and preliminary review tables in a temporary
+directory. It requires byte identity with the committed copies. It checks the
+agent-label derivation and final human-reviewed run decisions without rewriting
+them, then independently regenerates the P5–P7 operational endpoints and checks
+their committed bytes. It regenerates the P1–P4/P8 scientific endpoints from the
+full snapshot and final decisions, and finally writes the Phase 5 analysis
+tables and figures under `results/phase5/`. No analyzer, compiler, Docker build,
+network request, or new experiment is part of this command. A changed review
+decision requires an explicit reviewed commit; replay will reject a stale final
+table. To check upstream evidence and endpoint generation without publishing
+scientific/aggregate outputs, run:
+
+```bash
+python3 scripts/detection_gap/reproduce.py \
+  --raw-source /absolute/path/to/data/raw --verify-only
+```
+
+The external snapshot must contain **all** archived run files. The selective
+hydration below is enough for normalization alone, while the final detection review
+and P5–P8 endpoint checks inspect other native logs and source evidence from
+the full snapshot. `data/raw` stays outside Git. Source files are read only;
+existing checkout links are verified before reuse. A clean checkout receives one
+directory symlink to the full snapshot, so the native-evidence tests also see
+their archived files without a 75 GB copy. An existing selectively hydrated
+checkout remains supported for replay, but native-evidence tests should use a
+clean checkout with the full link. The selected run identity is
+`circom-security-{direct,original}-20261206T013713Z` on
+`2c632bd2075f5da0add93a98044295eadf9816ee` with manifest SHA-256
+`21092785b36fa7c320a46b459379891e2e633b8300c0203860488a5c99441e6d`.
+
+The row key is `(case_id, tool, mode, version)`. `raw_outcome` describes the
+recorded execution (`reported`, `no_report`, `tool_failure`, `not_run`);
+`adjudicated_outcome` records the separately reviewed defect attribution.
+`failure_type` and `not_run_reason` preserve operational failures and omissions.
+`input_scope` distinguishes `full_project`, `local_wrapper`, and `unavailable`
+original inputs. `data/cases_meta.csv` supplies case labels and their confidence;
+`data/patched_map.csv` contains candidate fix references, not validated patched
+controls. See [the complete schema](docs/01_data_schema.md),
+[detection criteria](docs/04_detection_criteria.md), and
+[analysis definitions](docs/analysis_pipeline.md).
+
+To add a tool in a new, separately versioned study, register its adapter and
+method, capture its native output and parser, add its rows for every case/mode/
+version including explicit failures or `not_run`, and extend the run validator
+and evidence reviewer. Freeze new hypotheses **before** viewing family-level
+aggregates; keep this study's frozen tag, original run table, and raw snapshot
+unchanged. The six-tool grid in this study is fixed.
+
+The full project test suite requires Python 3.12 because its source uses PEP 695
+type aliases. The thesis-only normalization/replay scripts run on Python 3.11
+with the declared dependencies. The verified full-suite command on this host
+was `python3.12 -m unittest discover -s tests` (60 pass, 1 skip). An available
+`uv` environment may provide Python 3.12 and the locked dependencies; the
+host used for this analysis had no `uv` executable.
+
 ## Reproducing Phase 1 from an external raw snapshot
 
 Python 3.11+ is sufficient for normalization; no Docker, analyzer execution, or
@@ -582,8 +660,8 @@ remain required even though hydration itself allocates only small symlinks.
 ### Code Quality
 
 ```bash
-# Format and lint (requires uv)
-make all
+# Reproduce the thesis analysis (requires the external raw snapshot)
+make all RAW_SOURCE=/absolute/path/to/data/raw
 
 # Or manually
 uv run black zkhydra/

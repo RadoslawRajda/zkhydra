@@ -34,14 +34,15 @@ prereg-check:  ## Enforce the preregistration artifact and hypothesis freeze gat
 CASES_META ?= data/cases_meta.csv
 RUNS_FINAL ?= results/runs_final.csv
 ANALYSIS_OUT ?= results/phase5
+RAW_SOURCE ?=
 
-all:  ## Check freeze and inputs, validate normalized runs, and analyze final data
+all:  ## Reproduce the frozen thesis analysis from the external raw snapshot
 	@sh scripts/check_prereg.sh
 	@git rev-parse --verify 'refs/tags/hypotheses-frozen^{commit}' >/dev/null 2>&1 || { echo 'Missing hypotheses-frozen tag' >&2; exit 1; }
 	@test -f "$(CASES_META)" || { echo 'Missing final case metadata: $(CASES_META)' >&2; exit 1; }
 	@test -f "$(RUNS_FINAL)" || { echo 'Missing final adjudicated runs: $(RUNS_FINAL)' >&2; exit 1; }
-	@python3 scripts/detection_gap/validate_runs.py
-	@python3 scripts/analyze.py --cases "$(CASES_META)" --runs "$(RUNS_FINAL)" --manifest data/cases_manifest.csv --output-dir "$(ANALYSIS_OUT)"
+	@test -n "$(RAW_SOURCE)" || { echo 'Set RAW_SOURCE to the full immutable data/raw snapshot' >&2; exit 1; }
+	@python3 scripts/detection_gap/reproduce.py --raw-source "$(RAW_SOURCE)" --cases "$(CASES_META)" --runs-final "$(RUNS_FINAL)" --analysis-out "$(ANALYSIS_OUT)"
 
 install-hooks:  ## Install pre-commit git hooks
 	@echo "Installing pre-commit hooks..."
