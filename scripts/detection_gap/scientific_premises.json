@@ -1,0 +1,333 @@
+[
+  {
+    "case_id": "least-authority-issue-d-quadratic-residue-zero",
+    "inventories": {
+      "direct": "91395aa76bb2927f7b2c3771bccae3dd646a133f744420d36f33f9a4def8145f"
+    },
+    "field": "bn128",
+    "predictions": [
+      "P1"
+    ],
+    "tools": [
+      "circom_civer",
+      "conscs",
+      "picus",
+      "ecneproject"
+    ],
+    "eligibility": "yes",
+    "interface": "IsQuadraticResidueOrZero()",
+    "basis": "Least Authority Issue D, pp. 11–12, identifies alternative outputs at fixed input for this parameterless predicate. The direct entrypoint exposes that output."
+  },
+  {
+    "case_id": "least-authority-issue-d-quadratic-residue-zero",
+    "inventories": {
+      "original": "7cb2120a17523ba8cfd715d442d957fa95fc1d5e636972c8efe3ed47685c1b8b"
+    },
+    "field": "bn128",
+    "predictions": [
+      "P1"
+    ],
+    "tools": [
+      "circom_civer"
+    ],
+    "eligibility": "yes",
+    "interface": "IsQuadraticResidueOrZero()",
+    "basis": "Least Authority Issue D applies to the parameterless component called by encode_to_curve_babyjj.circom. The outer OprfQuery output relation is separate."
+  },
+  {
+    "case_id": "oxor-C-01-isnum2bits-witness-malleability",
+    "inventories": {
+      "direct": "c717e1d6b17a571eebad183aca1a8a70488e0bed664bece6351d6c2fa882ee61"
+    },
+    "field": "bn128",
+    "predictions": [
+      "P1"
+    ],
+    "tools": [
+      "circom_civer",
+      "conscs",
+      "picus",
+      "ecneproject"
+    ],
+    "eligibility": "yes",
+    "interface": "IsNum2Bits(4)",
+    "basis": "Oxorio C-01, pp. 12–13, identifies free bit choices at fixed input. The staged template exposes the bits and width predicate as outputs, including at the four-bit wrapper width."
+  },
+  {
+    "case_id": "oxor-C-01-isnum2bits-witness-malleability",
+    "inventories": {
+      "original": "a9f455c0e2c2c0f223f2cdb9ea5c81801ace7f46a87e564173737df460b985c4"
+    },
+    "field": "bn128",
+    "predictions": [
+      "P1"
+    ],
+    "tools": [
+      "circom_civer"
+    ],
+    "eligibility": "yes",
+    "interface": "IsNum2Bits(240)",
+    "basis": "Oxorio C-01 and the pinned Step source identify the 240-bit instance. Its outputs are checked at the modular interface. Outer Step output variation is unestablished."
+  },
+  {
+    "case_id": "veridise_unsafe_num2bits_254_blacklist_leaf",
+    "inventories": {
+      "direct": "fd83a978c1695c6647b1fdad4f19e399dc5df75860f28700a05db7925a664eb2",
+      "original": "e398d57160aa85d33c4c814169aaaead8959dada3fbb39989ca60ba6e6e0fd63"
+    },
+    "field": "bn128",
+    "predictions": [
+      "P1"
+    ],
+    "tools": [
+      "circom_civer"
+    ],
+    "eligibility": "yes",
+    "interface": "Num2Bits(254)",
+    "basis": "Veridise V-PAN-VUL-010 and the audited leaf checker identify the 254-bit output decomposition with more than one encoding of a fixed bn128 field input."
+  },
+  {
+    "case_id": "veridise_unsafe_num2bits_254_blacklist_leaf",
+    "inventories": {
+      "direct": "fd83a978c1695c6647b1fdad4f19e399dc5df75860f28700a05db7925a664eb2",
+      "original": "e398d57160aa85d33c4c814169aaaead8959dada3fbb39989ca60ba6e6e0fd63"
+    },
+    "field": "bn128",
+    "predictions": [
+      "P2"
+    ],
+    "tools": [
+      "circom_civer",
+      "conscs",
+      "picus",
+      "zkfuzz"
+    ],
+    "eligibility": "no",
+    "interface": "Num2Bits(254)",
+    "basis": "The focal audited 254-bit decomposition can be ambiguous for fixed input, defeating the all-interfaces premise."
+  },
+  {
+    "case_id": "zellic-dkim-nine-digit-timestamp",
+    "inventories": {
+      "direct": "09590a7ce4f5646d6d689e029907ce407ac959fe5918930463b3d4ec652d83d0"
+    },
+    "field": "bn128",
+    "predictions": [
+      "P2"
+    ],
+    "tools": [
+      "circom_civer",
+      "conscs",
+      "picus",
+      "zkfuzz"
+    ],
+    "eligibility": "yes",
+    "interface": "Digit2Int(10)",
+    "basis": "Zellic §3.9 establishes the wrong padded timestamp. Digit2Int(10) delegates to DigitBytesToInt(10). Each accumulator and both component outputs are fixed by field equalities; witness generation uses those same assignments over the entire input field."
+  },
+  {
+    "case_id": "zellic-dkim-nine-digit-timestamp",
+    "inventories": {
+      "direct": "09590a7ce4f5646d6d689e029907ce407ac959fe5918930463b3d4ec652d83d0"
+    },
+    "field": "bn128",
+    "predictions": [
+      "P1"
+    ],
+    "tools": [
+      "circom_civer",
+      "conscs",
+      "picus",
+      "ecneproject"
+    ],
+    "eligibility": "no",
+    "interface": "Digit2Int(10)",
+    "basis": "Zellic §3.9 establishes the wrong padded timestamp. Digit2Int(10) delegates to DigitBytesToInt(10). Each accumulator and both component outputs are fixed by field equalities; witness generation uses those same assignments over the entire input field."
+  },
+  {
+    "case_id": "AC-02-photo-hasher-length",
+    "inventories": {
+      "direct": "907afd1934b46519c142bea1f781f34ec5f99a615b1d48d5920758cc49767daa",
+      "original": "907afd1934b46519c142bea1f781f34ec5f99a615b1d48d5920758cc49767daa"
+    },
+    "field": "bn128",
+    "predictions": [
+      "P2"
+    ],
+    "tools": [
+      "circom_civer",
+      "conscs",
+      "picus",
+      "zkfuzz"
+    ],
+    "eligibility": "yes",
+    "interface": "PhotoHasher(64)",
+    "basis": "AnonCitizen AC-02 identifies omitted photoLength. PackBytes, PhotoHasher and the invoked Poseidon components assign all intermediates and outputs by forward field arithmetic. This fixes all component outputs and the generated trace over the whole input field; both baseline modes use the identical wrapper."
+  },
+  {
+    "case_id": "AC-02-photo-hasher-length",
+    "inventories": {
+      "direct": "907afd1934b46519c142bea1f781f34ec5f99a615b1d48d5920758cc49767daa",
+      "original": "907afd1934b46519c142bea1f781f34ec5f99a615b1d48d5920758cc49767daa"
+    },
+    "field": "bn128",
+    "predictions": [
+      "P1"
+    ],
+    "tools": [
+      "circom_civer",
+      "conscs",
+      "picus",
+      "ecneproject"
+    ],
+    "eligibility": "no",
+    "interface": "PhotoHasher(64)",
+    "basis": "AnonCitizen AC-02 identifies omitted photoLength. PackBytes, PhotoHasher and the invoked Poseidon components assign all intermediates and outputs by forward field arithmetic. This fixes all component outputs and the generated trace over the whole input field; both baseline modes use the identical wrapper."
+  },
+  {
+    "case_id": "matterlabs_underconstrained_fpmul_circuit",
+    "inventories": {
+      "direct": "044c74ae85feba0788b77c5c8c4a86e311d2cdb858905cd101a5c3af24dfbd90"
+    },
+    "field": "bn128",
+    "predictions": [
+      "P1"
+    ],
+    "tools": [
+      "circom_civer",
+      "conscs",
+      "picus",
+      "ecneproject"
+    ],
+    "eligibility": "unknown",
+    "interface": "FpMul(64,4)",
+    "basis": "Matter Labs §9 illustrates a different limb parameterization. The manifest-selected input actually uses (64,4); the repository also contains an unselected (8,2) wrapper. Independent evidence of a pair for the selected relation remains unresolved."
+  },
+  {
+    "case_id": "veridise_fortxreward_abstracted_away_in_reward_calc",
+    "inventories": {
+      "direct": "0bfff65c42c63b2446d7f62954ac0b316663264d820f6d2e6a789251d416b243"
+    },
+    "field": "bn128",
+    "predictions": [
+      "P2"
+    ],
+    "tools": [
+      "circom_civer",
+      "conscs",
+      "picus",
+      "zkfuzz"
+    ],
+    "eligibility": "unknown",
+    "interface": "Wrapper(2)",
+    "basis": "Veridise V-PAN-VUL-020 identifies the deterministic reward formula. The selected wrapper exports no reward output and adds tag, comparison and decomposition components. Determinacy of every checked component and whole-domain trace consistency require separate evidence."
+  },
+  {
+    "case_id": "veridise_creditnoteproofs_can_be_stolen",
+    "inventories": {
+      "direct": "03b469a8fa68a617c716ebee23f2197563f2396eb037bc8be7a57075a8a19ebe",
+      "original": "2953eede2298d43050babc7058c240024ae2324c9957a1f31d59e4d239c957b4"
+    },
+    "field": "bn128",
+    "predictions": [
+      "P4"
+    ],
+    "tools": [
+      "circom_civer",
+      "conscs",
+      "picus",
+      "ecneproject",
+      "zkfuzz",
+      "circomspect"
+    ],
+    "eligibility": "unknown",
+    "interface": "CreditVerifier",
+    "basis": "Veridise V-ARIA-VUL-001, pp. 12–14, names the credit circuit, describes the missing intent and records a repair to both the circuit and contract. The two-proof obligation is established; external-only confinement is unresolved."
+  },
+  {
+    "case_id": "oxor-M-01-deposit-threshold-mismatch",
+    "inventories": {
+      "direct": "8127099f3bd603fb71c2b7ff453e93486dd6ffdba006c5c3e811a04d127acf1c",
+      "original": "a9f455c0e2c2c0f223f2cdb9ea5c81801ace7f46a87e564173737df460b985c4"
+    },
+    "field": "bn128",
+    "predictions": [
+      "P4"
+    ],
+    "tools": [
+      "circom_civer",
+      "conscs",
+      "picus",
+      "ecneproject",
+      "zkfuzz",
+      "circomspect"
+    ],
+    "eligibility": "no",
+    "interface": "circuit contribution",
+    "basis": "Oxorio M-01 identifies the circuit classification rule as one side of the threshold mismatch."
+  },
+  {
+    "case_id": "note-owner-nullifier-binding",
+    "inventories": {
+      "direct": "eb4b92fee69fe11d78051e65eca1461a5532cb23e082b49d5f8923d8cc5f7b6e",
+      "original": "1b9badced17674431a26f12bc2fb2eabbd8b511fe00611e0bdebd399de2c5321"
+    },
+    "field": "bn128",
+    "predictions": [
+      "P4"
+    ],
+    "tools": [
+      "circom_civer",
+      "conscs",
+      "picus",
+      "ecneproject",
+      "zkfuzz",
+      "circomspect"
+    ],
+    "eligibility": "no",
+    "interface": "circuit contribution",
+    "basis": "The project audit identifies the missing binding between the nullifier key and the committed owner within the spend circuit itself."
+  },
+  {
+    "case_id": "veridise_kyt_signature_verification_fails_nonzero_hash",
+    "inventories": {
+      "direct": "6e6ff473893f420d56d8ea4aae13e4318d9816484234e36f34987c1ca31306f8",
+      "original": "45c5132f06fc74e64cfd9b285f4584b726ba542f694e396ea8f2b3c9997fe79b"
+    },
+    "field": "bn128",
+    "predictions": [
+      "P3a"
+    ],
+    "tools": [
+      "circom_civer",
+      "conscs",
+      "picus",
+      "ecneproject"
+    ],
+    "eligibility": "yes",
+    "interface": "ZSwapV1 / TrustProvidersKyt",
+    "basis": "Veridise V-PAN-VUL-019, p. 45, establishes rejection of valid, active swaps. Both pinned entrypoints instantiate mainZSwapV1 with isSwap=1 and contain the audited Boolean gate in TrustProvidersKyt."
+  },
+  {
+    "case_id": "veridise_kyt_signature_verification_fails_nonzero_hash",
+    "inventories": {
+      "direct": "6e6ff473893f420d56d8ea4aae13e4318d9816484234e36f34987c1ca31306f8",
+      "original": "45c5132f06fc74e64cfd9b285f4584b726ba542f694e396ea8f2b3c9997fe79b"
+    },
+    "field": "bn128",
+    "predictions": [
+      "P3b"
+    ],
+    "tools": [
+      "circom_civer",
+      "conscs",
+      "picus",
+      "ecneproject",
+      "zkfuzz",
+      "circomspect"
+    ],
+    "eligibility": "yes",
+    "interface": "ZSwapV1 / TrustProvidersKyt",
+    "basis": "Veridise V-PAN-VUL-019, p. 45, establishes rejection of valid, active swaps. Both pinned entrypoints instantiate mainZSwapV1 with isSwap=1 and contain the audited Boolean gate in TrustProvidersKyt."
+  }
+]
