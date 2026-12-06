@@ -470,7 +470,9 @@ def render(inputs: dict) -> str:
         "",
         md_table(["Rodz.", "Narzędzie", "n", "Strict", "Loose", "Strict eff. [95% CI]", "Loose eff. [95% CI]", "Strict war. [95% CI]", "In-scope missed", "Poza zakresem", "Awarie", "Nierozstrz."], tool_table).rstrip(),
         "",
-        "[Wykres skuteczności strict PNG](figures/phase5/family_tool_strict.png) · [PDF](figures/phase5/family_tool_strict.pdf).",
+        "![Mapa potwierdzonych przypisań strict według rodziny i narzędzia](figures/phase5/family_tool_strict.png)",
+        "",
+        "*Wykres przypisań strict w direct. Zero oznacza brak potwierdzonego przypisania w tej komórce i może obejmować awarie oraz nierozstrzygnięte wyniki; nie dowodzi przeoczenia.* [PDF](figures/phase5/family_tool_strict.pdf).",
         "",
         "### Direct i original",
         "",
@@ -493,8 +495,11 @@ def render(inputs: dict) -> str:
         f"W [rejestrze pozostałych przypadków](results/phase5/gaps.csv) widnieje {len(phase5['gaps'])} bez potwierdzonego strict, "
         f"w tym {gaps['unresolved']} z nierozstrzygniętym wynikiem i {gaps['no_strict_detection']} bez przypisanego strict po dostępnej ocenie. "
         "To lista luk obserwacyjnych, nie dowód, że danej wady żadna metoda nie może wykryć. "
-        "[Komplementarność](results/phase5/complementarity.csv), [sygnatury detekcji](results/phase5/detection_signatures.csv), "
-        "[wykres sygnatur PNG](figures/phase5/detection_signatures.png), [PDF](figures/phase5/detection_signatures.pdf).",
+        "[Komplementarność](results/phase5/complementarity.csv), [sygnatury detekcji](results/phase5/detection_signatures.csv).",
+        "",
+        "![Sygnatury narzędzi z potwierdzonym przypisaniem strict](figures/phase5/detection_signatures.png)",
+        "",
+        "*Sygnatury dotyczą wyłącznie potwierdzonych przypisań strict w direct. Kategoria bez potwierdzenia obejmuje także awarie i wyniki nierozstrzygnięte; nie jest liczbą wykazanych przeoczeń.* [PDF](figures/phase5/detection_signatures.pdf).",
         "",
         "## Interpretacja luki według własności",
         "",

@@ -1,14 +1,4 @@
-# Thesis progress
-
-## 2026-12-06 — SoK assumption-column correction
-
-The F row has no empirical benchmark observations. Its Wilson fields are now blank, while its 23 SoK cases remain an explicitly named scope assumption in the scenario. The weighted numeric results are unchanged. The full raw replay and focused tests passed in this child branch; the frozen hypotheses, raw evidence and review decisions remain untouched.
-
-## 2026-12-06 — Phase 5 endpoint and gap integration
-
-The analysis branch joins all eight frozen predictions to their evidence-specific endpoint JSON, rejects scientific outputs built from a different final-run SHA-256, and lists explicit contradictions. The SoK comparison uses a disjoint 141-finding partition, 120 mapped and 21 unmapped; its weighted ranges are exploratory transport scenarios, not real-world detection estimates. Focused tests pass. Final counts and the P8 narrative must be regenerated after independent run adjudication is reconciled; no frozen hypothesis, case label, or raw artifact was changed.
-
-After the independent 83-row review and six decision changes were merged, the final-run table was replayed at SHA-256 `534a8277eee9fb49f3e29e5ad12473c8c69f976a4d9f95a5027f8a2669538d4a`. P8 remains inconclusive on 234 attempted full-project pairs. The analysis now emits 18 tables, including explicit family status counts, failure taxonomy and strict tool signatures, plus four deterministic PNG/PDF figures in `figures/phase5`. `make all` and `reproduce.py --verify-only` passed with the full immutable snapshot. The final generated artifacts are staged for integration review.
+# Postęp analizy dyplomowej
 
 ## Stan faz
 
@@ -33,6 +23,20 @@ After the independent 83-row review and six decision changes were merged, the fi
 - Sprawdzić końcowy raport i tabelę po korekcie wiersza SoK F, uruchomić odtwarzanie na czystym checkout i niezależną kontrolę liczb oraz linków. Nie zmieniać zamrożonych hipotez ani surowej migawki.
 - Brak zweryfikowanych kontroli poprawionych, powtórzeń fuzzingu, pełnych wersji części binariów i centralnego ziarna pozostaje ograniczeniem badania; [otwarte pytania](../OPEN_QUESTIONS.md) opisują osobne eksperymenty.
 - Po raporcie weryfikatora utworzyć tag `analysis-final` i spróbować wypchnąć nową gałąź/tag bez force i bez zmian bazowych.
+
+## Historia prac i kontroli
+
+Poniższe wpisy zachowują stan w chwili ich sporządzenia; aktualny status jest podany wyżej.
+
+## 2026-12-06 — SoK assumption-column correction
+
+The F row has no empirical benchmark observations. Its Wilson fields are now blank, while its 23 SoK cases remain an explicitly named scope assumption in the scenario. The weighted numeric results are unchanged. The full raw replay and focused tests passed in this child branch; the frozen hypotheses, raw evidence and review decisions remain untouched.
+
+## 2026-12-06 — Phase 5 endpoint and gap integration
+
+The analysis branch joins all eight frozen predictions to their evidence-specific endpoint JSON, rejects scientific outputs built from a different final-run SHA-256, and lists explicit contradictions. The SoK comparison uses a disjoint 141-finding partition, 120 mapped and 21 unmapped; its weighted ranges are exploratory transport scenarios, not real-world detection estimates. Focused tests pass. Final counts and the P8 narrative must be regenerated after independent run adjudication is reconciled; no frozen hypothesis, case label, or raw artifact was changed.
+
+After the independent 83-row review and six decision changes were merged, the final-run table was replayed at SHA-256 `534a8277eee9fb49f3e29e5ad12473c8c69f976a4d9f95a5027f8a2669538d4a`. P8 remains inconclusive on 234 attempted full-project pairs. The analysis now emits 18 tables, including explicit family status counts, failure taxonomy and strict tool signatures, plus four deterministic PNG/PDF figures in `figures/phase5`. `make all` and `reproduce.py --verify-only` passed with the full immutable snapshot. The final generated artifacts are staged for integration review.
 
 ## Preregistration gate verification
 
