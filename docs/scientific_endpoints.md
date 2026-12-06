@@ -1,15 +1,15 @@
 # Scientific endpoints for the frozen predictions
 
-The archived baseline permits partial tests of P1, P2 and P3. No eligible observation contradicts them. The unresolved observations leave each empirical prediction inconclusive. The documentation reviewed for P3 identifies zkFuzz as the only one of the six configured adapters with a generated-witness rejection oracle. P4 has no independently established external-only case. P8 has 234 jointly attempted pairs awaiting final attribution. These are counts of recorded checks on a convenience corpus. [Frozen predictions](../hypotheses/hypotheses.yaml) · [Properties of the six adapters](03_tool_properties.md) · [Attribution criteria](04_detection_criteria.md)
+The archived baseline permits partial tests of P1, P2 and P3. No eligible observation contradicts them. The unresolved observations leave each empirical prediction inconclusive. The documentation reviewed for P3 identifies zkFuzz as the only one of the six configured adapters with a generated-witness rejection oracle. P4 has no independently established external-only case. The reconciled final-run ledger makes P8 inconclusive across 234 jointly attempted pairs: four strict direct attributions and one strict original attribution, with unresolved decisions able to reverse the observed difference. These are counts of recorded checks on a convenience corpus. [Frozen predictions](../hypotheses/hypotheses.yaml) · [Properties of the six adapters](03_tool_properties.md) · [Attribution criteria](04_detection_criteria.md)
 
-| Frozen endpoint | Eligible run cells | Supportive | Contrary | Inconclusive | Possible contrary count among eligible | Status on this baseline |
+| Frozen endpoint | Eligible observations | Observed evidence | Contrary evidence | Unresolved evidence | Relevant bound | Status |
 | --- | ---: | ---: | ---: | ---: | --- | --- |
 | P1, fixed inputs with differing outputs | 12 | 3 | 0 | 9 | 0–9 | inconclusive |
 | P2, deterministic wrong semantics | 12 | 10 | 0 | 2 | 0–2 | inconclusive |
 | P3a, symbolic no-assignment verdict | 8 | 2 | 0 | 6 | 0–6 | inconclusive |
 | P3b, generated-witness rejection on eligible C inputs | 12 | 4 | 0 | 8 | 0–6 | inconclusive |
 | P4, external-only relation | 0 | 0 | 0 | 0 | empty denominator | not_testable |
-| P8, lower original strict attribution yield | 234 pairs | pending | pending | pending | pending | not_testable pending final attribution |
+| P8, lower original strict attribution yield | 234 pairs | strict direct 4, original 1 | no directional verdict | 69 direct, 49 original attributions unknown | original minus direct −72 to +46 | inconclusive |
 
 A run cell identifies one case, tool, mode and vulnerable version. The ledger contains 552 cells across 46 cases, including 17 whose independent case label remains `UNVERIFIED`. The three cases contributing eligible P1 evidence, two contributing P2 evidence and one contributing P3 evidence make percentages particularly sensitive to the unit counted. Opposite modes can even use the same wrapper. The denominators above retain each configured observation and do not imply independent replications. [Run-level evidence](../results/scientific/evidence_ledger.csv) · [Counts, eligibility bounds and per-tool P8 results](../results/scientific/endpoints.json)
 
@@ -54,7 +54,7 @@ For P8, both modes must have been attempted with the same tool under the nominal
 
 The secondary subset requires native usable analysis evidence on both sides. A usable observation has a completed lint or fuzz outcome, an explicit solver verdict or a resolved component obligation. An Ecne terminal proof failure is usable evidence about the attempted proof. A mixed CIVER run can verify individual components while failing to resolve the focal component. A wholly indeterminate solver, preparation failure or timeout without a substantive result supplies no usable evidence. Unrecognized completed verdicts remain unknown. This subset has 114 pairs. Its tool-specific counts are 38 Circomspect, 9 CIVER, 13 ConsCS, 20 Ecne, 23 Picus and 11 zkFuzz. The definition concerns run-level evidence and supplies no independent attribution to the focal defect.
 
-For either denominator, let each side's lower bound be its confirmed positives and its upper bound include unresolved attributions. Subtract the direct upper bound from the original lower bound for the minimum possible paired count difference. Subtract the direct lower bound from the original upper bound for the maximum. Divide both by the common denominator for the yield difference. A negative maximum confirms the predicted direction, and a nonnegative minimum contradicts it. An interval spanning negative values and zero is inconclusive. A zero denominator is untested. Before the final join the JSON marks the contrast `not_testable` and exposes provisional bounds. None of the pending zeros in its lower bounds estimates attribution yield.
+For either denominator, let each side's lower bound be its confirmed positives and its upper bound include unresolved attributions. Subtract the direct upper bound from the original lower bound for the minimum possible paired count difference. Subtract the direct lower bound from the original upper bound for the maximum. Divide both by the common denominator for the yield difference. A negative maximum confirms the predicted direction, and a nonnegative minimum contradicts it. An interval spanning negative values and zero is inconclusive. A zero denominator is untested. On the reconciled final ledger (`runs_final.csv` SHA-256 `534a8277eee9fb49f3e29e5ad12473c8c69f976a4d9f95a5027f8a2669538d4a`), the strict 234-pair difference is bounded between −72 and +46; the 114-pair native-usable subset is bounded between −47 and +45. Both are inconclusive. The inclusive-loose bounds are −75 to +43 and −50 to +42, respectively. These are identification bounds, not confidence intervals. [Machine-readable final attribution](../results/scientific/endpoints.json)
 
 ## Reproduction
 
@@ -65,7 +65,7 @@ python3 scripts/detection_gap/scientific_endpoints.py
 python3 -m unittest discover -s tests/detection_gap -p test_scientific_endpoints.py
 ```
 
-Once final adjudication is available, the default command discovers `results/runs_final.csv`. An explicitly supplied path must exist and be named `runs_final.csv`.
+The default command discovers `results/runs_final.csv`. An explicitly supplied path must exist and be named `runs_final.csv`; the endpoint JSON records its SHA-256. Regenerate the endpoint artifact after any adjudication revision.
 
 ```sh
 python3 scripts/detection_gap/scientific_endpoints.py --runs-final results/runs_final.csv

@@ -2,6 +2,32 @@
 
 The entries below record the current analysis choices; historical evidence and unresolved validation are retained.
 
+## Endpoint provenance and exploratory SoK scenario
+
+- **Decision:** Preserve separate strict, inclusive-loose, miss, out-of-scope, failure, not-run, and unresolved counts in family tables. A method union requires evidence from its constituent tools: any strict detection wins, then loose; an established in-scope miss remains a miss; only all-out-of-scope, all-failed, or all-unrun constituents receive those homogeneous statuses. Mixed weaker evidence remains unresolved. Count each direct case once in an UpSet-style strict tool-signature plot, including the empty set, and group vulnerable failures by tool, mode, family, and type with an explicit unverified-family stratum.
+- **Alternatives:** Treat every completed non-detection as a miss, average tool recall to form a method score, omit the empty detection signature, or collapse failures across modes and families.
+- **Rationale:** These rules preserve the distinction between absent evidence, analyzer failure, and a tested proxy. An empty signature records lack of attributed evidence, not proof of no possible detection. A case assigned overlapping families appears in each family failure stratum; this must be stated when totals are summed.
+- **Results impact:** Method-level out-of-scope and miss counts may differ from earlier provisional tables, while per-tool run adjudications and frozen hypotheses remain unchanged. The plot is descriptive and its bars are not independent replications.
+- **Reversibility:** Recompute all derived tables and figures from unchanged final-run inputs; retain the earlier output if a future analysis policy is adopted.
+
+- **Decision:** Publish PNG/PDF figures under `figures/phase5` and suppress Matplotlib's wall-clock PDF metadata. Verify their bytes across repeated generation.
+- **Alternatives:** Keep figures beside tables only, or treat timestamp-varying PDFs as equivalent without a byte check.
+- **Rationale:** The thesis deliverable asks for a figures directory and independently reproducible artifacts. Wall-clock CreationDate was observed to change the PDF bytes on consecutive runs.
+- **Results impact:** Plot content and numerical inputs are unchanged; generated PDF bytes now repeat in the same rendering environment. Different Matplotlib/font versions may still alter graphical bytes.
+- **Reversibility:** Regenerate figures from the committed tables with a documented environment; the data tables remain authoritative.
+
+- **Decision:** Generate the P1–P8 prediction table from the scientific and operational endpoint artifacts, not from family recall. The scientific generator records the exact SHA-256 of `runs_final.csv`; the analysis refuses stale or baseline-only endpoint JSON. Keep the four possible statuses and a separate contradiction ledger.
+- **Alternatives:** Continue marking all predictions not testable, infer confirmations from recall, or trust the endpoint JSON's `joined_runs_final` flag without checking the input bytes.
+- **Rationale:** Predictions have distinct premises and denominators. A final adjudication can change after the independent review, so matching the exact final-run bytes prevents a silent join to superseded decisions.
+- **Results impact:** P5–P7 may be assessed from operational evidence while P1–P4/P8 retain their own eligibility and uncertainty. Reconciliation requires regenerating scientific endpoints before analysis. This does not revise any frozen prediction or detection criterion.
+- **Reversibility:** Regenerate endpoint and analysis artifacts from an amended final-run table. Preserve previous evidence and record any adjudication revision separately.
+
+- **Decision:** Report an exploratory SoK missed-attribution *scenario* using its disjoint Circuit root-cause and non-Circuit vulnerability-type partitions. Map 120 of 141 classified findings to working families, leave 21 unmapped, and show both extremes for them. For family F's 23 backend findings use the frozen configured-tool no-proxy assumption because the benchmark has no F case. Apply direct case-level any-tool attribution rates within A–E; show strict, inclusive-loose, and high-confidence sensitivity. Wilson endpoints form a sensitivity envelope, not a population confidence interval.
+- **Alternatives:** Add SoK type and root-cause counts together (double-counting), assign all unmapped cases to a family, call zero detections proof of universal method failure, or give no numerical scenario.
+- **Rationale:** This supplies a transparent rough extrapolation requested for the thesis while exposing the unsupported transportability and F assumptions. Its crosswalk is checked as an exact non-overlapping 141-case partition; the convenience benchmark is not a probability sample.
+- **Results impact:** The range describes potential missed attribution by the six archived adapters under strong assumptions. It is not the measured prevalence of vulnerabilities detectable by no method, and its Wilson envelope does not cover selection bias or joint uncertainty.
+- **Reversibility:** Recompute from a revised, sourced SoK crosswalk, new independently evaluated families, or the reconciled run ledger; retain this scenario as an exploratory comparison.
+
 ## Corpus source classification
 
 - **Decision:** Use `zkbugs` for the 30 cases whose direct entrypoints identify pinned zkbugs dataset paths, and `manual` as a working classification for the 16 other cases. `data/case_provenance.csv` preserves the evidence for each case.

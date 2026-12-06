@@ -122,7 +122,10 @@ def replay(raw_source, cases, runs_final, analysis_out, verify_only=False):
             "--runs-final", runs_final, "--raw-root", snapshot / "output",
             "--output-dir", science,
         )
-        if not verify_only:
+        if verify_only:
+            for name in ("endpoints.json", "evidence_ledger.csv"):
+                same_bytes(science / name, ROOT / "results/scientific" / name)
+        else:
             for name in ("endpoints.json", "evidence_ledger.csv"):
                 refresh_derived(science / name, ROOT / "results/scientific" / name)
 
@@ -130,6 +133,7 @@ def replay(raw_source, cases, runs_final, analysis_out, verify_only=False):
         command(
             py, "scripts/analyze.py", "--cases", cases, "--runs", runs_final,
             "--manifest", ROOT / "data/cases_manifest.csv", "--output-dir", analysis_out,
+            "--figure-dir", ROOT / "figures/phase5",
         )
 
 

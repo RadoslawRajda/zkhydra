@@ -109,7 +109,7 @@
     ],
     "eligible_outcomes": {},
     "eligible_run_cells": 0,
-    "finalization": "awaiting_runs_final",
+    "finalization": "joined_runs_final",
     "ineligible": 336,
     "status": "not_testable",
     "unknown_premise": 216
@@ -119,92 +119,36 @@
       "local_wrapper": 36,
       "unavailable": 6
     },
-    "finalization": "awaiting_runs_final",
+    "finalization": "joined_runs_final",
     "inclusive_loose": {
       "joint_attempts": {
         "per_tool": {
           "circom_civer": {
             "direct": {
-              "positive": 0,
+              "positive": 1,
               "positive_bounds": [
-                0,
-                13
+                1,
+                8
               ],
-              "unknown": 13
+              "unknown": 7
             },
             "original": {
               "positive": 0,
               "positive_bounds": [
                 0,
-                5
+                3
               ],
-              "unknown": 5
+              "unknown": 3
             },
             "original_minus_direct_count_bounds": [
-              -13,
-              5
+              -8,
+              2
             ],
             "pairs": 39,
-            "status": "not_testable"
+            "status": "inconclusive"
           },
           "circomspect": {
             "direct": {
-              "positive": 0,
-              "positive_bounds": [
-                0,
-                38
-              ],
-              "unknown": 38
-            },
-            "original": {
-              "positive": 0,
-              "positive_bounds": [
-                0,
-                39
-              ],
-              "unknown": 39
-            },
-            "original_minus_direct_count_bounds": [
-              -38,
-              39
-            ],
-            "pairs": 39,
-            "status": "not_testable"
-          },
-          "conscs": {
-            "direct": {
-              "positive": 0,
-              "positive_bounds": [
-                0,
-                29
-              ],
-              "unknown": 29
-            },
-            "original": {
-              "positive": 0,
-              "positive_bounds": [
-                0,
-                15
-              ],
-              "unknown": 15
-            },
-            "original_minus_direct_count_bounds": [
-              -29,
-              15
-            ],
-            "pairs": 39,
-            "status": "not_testable"
-          },
-          "ecneproject": {
-            "direct": {
-              "positive": 0,
-              "positive_bounds": [
-                0,
-                34
-              ],
-              "unknown": 34
-            },
-            "original": {
               "positive": 0,
               "positive_bounds": [
                 0,
@@ -212,97 +156,201 @@
               ],
               "unknown": 20
             },
-            "original_minus_direct_count_bounds": [
-              -34,
-              20
-            ],
-            "pairs": 39,
-            "status": "not_testable"
-          },
-          "picus": {
-            "direct": {
-              "positive": 0,
-              "positive_bounds": [
-                0,
-                29
-              ],
-              "unknown": 29
-            },
             "original": {
-              "positive": 0,
+              "positive": 1,
               "positive_bounds": [
-                0,
-                27
+                1,
+                23
               ],
-              "unknown": 27
+              "unknown": 22
             },
             "original_minus_direct_count_bounds": [
-              -29,
-              27
+              -19,
+              23
             ],
             "pairs": 39,
-            "status": "not_testable"
+            "status": "inconclusive"
           },
-          "zkfuzz": {
+          "conscs": {
             "direct": {
-              "positive": 0,
+              "positive": 1,
               "positive_bounds": [
-                0,
-                21
-              ],
-              "unknown": 21
-            },
-            "original": {
-              "positive": 0,
-              "positive_bounds": [
-                0,
+                1,
                 13
               ],
-              "unknown": 13
+              "unknown": 12
             },
-            "original_minus_direct_count_bounds": [
-              -21,
-              13
-            ],
-            "pairs": 39,
-            "status": "not_testable"
-          }
-        },
-        "pooled": {
-          "direct": {
-            "positive": 0,
-            "positive_bounds": [
-              0,
-              164
-            ],
-            "unknown": 164
-          },
-          "original": {
-            "positive": 0,
-            "positive_bounds": [
-              0,
-              119
-            ],
-            "unknown": 119
-          },
-          "original_minus_direct_count_bounds": [
-            -164,
-            119
-          ],
-          "pairs": 234,
-          "status": "not_testable"
-        }
-      },
-      "joint_usable": {
-        "per_tool": {
-          "circom_civer": {
-            "direct": {
+            "original": {
               "positive": 0,
               "positive_bounds": [
                 0,
                 6
               ],
               "unknown": 6
+            },
+            "original_minus_direct_count_bounds": [
+              -13,
+              5
+            ],
+            "pairs": 39,
+            "status": "inconclusive"
+          },
+          "ecneproject": {
+            "direct": {
+              "positive": 3,
+              "positive_bounds": [
+                3,
+                15
+              ],
+              "unknown": 12
+            },
+            "original": {
+              "positive": 0,
+              "positive_bounds": [
+                0,
+                9
+              ],
+              "unknown": 9
+            },
+            "original_minus_direct_count_bounds": [
+              -15,
+              6
+            ],
+            "pairs": 39,
+            "status": "inconclusive"
+          },
+          "picus": {
+            "direct": {
+              "positive": 1,
+              "positive_bounds": [
+                1,
+                11
+              ],
+              "unknown": 10
+            },
+            "original": {
+              "positive": 0,
+              "positive_bounds": [
+                0,
+                8
+              ],
+              "unknown": 8
+            },
+            "original_minus_direct_count_bounds": [
+              -11,
+              7
+            ],
+            "pairs": 39,
+            "status": "inconclusive"
+          },
+          "zkfuzz": {
+            "direct": {
+              "positive": 1,
+              "positive_bounds": [
+                1,
+                9
+              ],
+              "unknown": 8
+            },
+            "original": {
+              "positive": 0,
+              "positive_bounds": [
+                0,
+                1
+              ],
+              "unknown": 1
+            },
+            "original_minus_direct_count_bounds": [
+              -9,
+              0
+            ],
+            "pairs": 39,
+            "status": "inconclusive"
+          }
+        },
+        "pooled": {
+          "direct": {
+            "positive": 7,
+            "positive_bounds": [
+              7,
+              76
+            ],
+            "unknown": 69
+          },
+          "original": {
+            "positive": 1,
+            "positive_bounds": [
+              1,
+              50
+            ],
+            "unknown": 49
+          },
+          "original_minus_direct_count_bounds": [
+            -75,
+            43
+          ],
+          "pairs": 234,
+          "status": "inconclusive"
+        }
+      },
+      "joint_usable": {
+        "per_tool": {
+          "circom_civer": {
+            "direct": {
+              "positive": 1,
+              "positive_bounds": [
+                1,
+                4
+              ],
+              "unknown": 3
+            },
+            "original": {
+              "positive": 0,
+              "positive_bounds": [
+                0,
+                3
+              ],
+              "unknown": 3
+            },
+            "original_minus_direct_count_bounds": [
+              -4,
+              2
+            ],
+            "pairs": 9,
+            "status": "inconclusive"
+          },
+          "circomspect": {
+            "direct": {
+              "positive": 0,
+              "positive_bounds": [
+                0,
+                20
+              ],
+              "unknown": 20
+            },
+            "original": {
+              "positive": 1,
+              "positive_bounds": [
+                1,
+                23
+              ],
+              "unknown": 22
+            },
+            "original_minus_direct_count_bounds": [
+              -19,
+              23
+            ],
+            "pairs": 38,
+            "status": "inconclusive"
+          },
+          "conscs": {
+            "direct": {
+              "positive": 1,
+              "positive_bounds": [
+                1,
+                6
+              ],
+              "unknown": 5
             },
             "original": {
               "positive": 0,
@@ -314,246 +362,142 @@
             },
             "original_minus_direct_count_bounds": [
               -6,
-              5
-            ],
-            "pairs": 9,
-            "status": "not_testable"
-          },
-          "circomspect": {
-            "direct": {
-              "positive": 0,
-              "positive_bounds": [
-                0,
-                38
-              ],
-              "unknown": 38
-            },
-            "original": {
-              "positive": 0,
-              "positive_bounds": [
-                0,
-                38
-              ],
-              "unknown": 38
-            },
-            "original_minus_direct_count_bounds": [
-              -38,
-              38
-            ],
-            "pairs": 38,
-            "status": "not_testable"
-          },
-          "conscs": {
-            "direct": {
-              "positive": 0,
-              "positive_bounds": [
-                0,
-                13
-              ],
-              "unknown": 13
-            },
-            "original": {
-              "positive": 0,
-              "positive_bounds": [
-                0,
-                13
-              ],
-              "unknown": 13
-            },
-            "original_minus_direct_count_bounds": [
-              -13,
-              13
+              4
             ],
             "pairs": 13,
-            "status": "not_testable"
+            "status": "inconclusive"
           },
           "ecneproject": {
             "direct": {
-              "positive": 0,
+              "positive": 3,
               "positive_bounds": [
-                0,
-                20
+                3,
+                11
               ],
-              "unknown": 20
+              "unknown": 8
             },
             "original": {
               "positive": 0,
               "positive_bounds": [
                 0,
-                20
+                9
               ],
-              "unknown": 20
+              "unknown": 9
             },
             "original_minus_direct_count_bounds": [
-              -20,
-              20
+              -11,
+              6
             ],
             "pairs": 20,
-            "status": "not_testable"
+            "status": "inconclusive"
           },
           "picus": {
             "direct": {
               "positive": 0,
               "positive_bounds": [
                 0,
-                23
+                7
               ],
-              "unknown": 23
+              "unknown": 7
             },
             "original": {
               "positive": 0,
               "positive_bounds": [
                 0,
-                23
+                7
               ],
-              "unknown": 23
+              "unknown": 7
             },
             "original_minus_direct_count_bounds": [
-              -23,
-              23
+              -7,
+              7
             ],
             "pairs": 23,
-            "status": "not_testable"
+            "status": "inconclusive"
           },
           "zkfuzz": {
             "direct": {
-              "positive": 0,
+              "positive": 1,
               "positive_bounds": [
-                0,
-                11
+                1,
+                3
               ],
-              "unknown": 11
+              "unknown": 2
             },
             "original": {
               "positive": 0,
               "positive_bounds": [
                 0,
-                11
+                1
               ],
-              "unknown": 11
+              "unknown": 1
             },
             "original_minus_direct_count_bounds": [
-              -11,
-              11
+              -3,
+              0
             ],
             "pairs": 11,
-            "status": "not_testable"
+            "status": "inconclusive"
           }
         },
         "pooled": {
           "direct": {
-            "positive": 0,
+            "positive": 6,
             "positive_bounds": [
-              0,
-              111
+              6,
+              51
             ],
-            "unknown": 111
+            "unknown": 45
           },
           "original": {
-            "positive": 0,
+            "positive": 1,
             "positive_bounds": [
-              0,
-              110
+              1,
+              48
             ],
-            "unknown": 110
+            "unknown": 47
           },
           "original_minus_direct_count_bounds": [
-            -111,
-            110
+            -50,
+            42
           ],
           "pairs": 114,
-          "status": "not_testable"
+          "status": "inconclusive"
         }
       }
     },
     "joint_attempt_pairs": 234,
     "joint_usable_pairs": 114,
-    "status": "not_testable",
+    "status": "inconclusive",
     "strict": {
       "joint_attempts": {
         "per_tool": {
           "circom_civer": {
             "direct": {
-              "positive": 0,
+              "positive": 1,
               "positive_bounds": [
-                0,
-                13
+                1,
+                8
               ],
-              "unknown": 13
+              "unknown": 7
             },
             "original": {
               "positive": 0,
               "positive_bounds": [
                 0,
-                5
+                3
               ],
-              "unknown": 5
+              "unknown": 3
             },
             "original_minus_direct_count_bounds": [
-              -13,
-              5
+              -8,
+              2
             ],
             "pairs": 39,
-            "status": "not_testable"
+            "status": "inconclusive"
           },
           "circomspect": {
             "direct": {
-              "positive": 0,
-              "positive_bounds": [
-                0,
-                38
-              ],
-              "unknown": 38
-            },
-            "original": {
-              "positive": 0,
-              "positive_bounds": [
-                0,
-                39
-              ],
-              "unknown": 39
-            },
-            "original_minus_direct_count_bounds": [
-              -38,
-              39
-            ],
-            "pairs": 39,
-            "status": "not_testable"
-          },
-          "conscs": {
-            "direct": {
-              "positive": 0,
-              "positive_bounds": [
-                0,
-                29
-              ],
-              "unknown": 29
-            },
-            "original": {
-              "positive": 0,
-              "positive_bounds": [
-                0,
-                15
-              ],
-              "unknown": 15
-            },
-            "original_minus_direct_count_bounds": [
-              -29,
-              15
-            ],
-            "pairs": 39,
-            "status": "not_testable"
-          },
-          "ecneproject": {
-            "direct": {
-              "positive": 0,
-              "positive_bounds": [
-                0,
-                34
-              ],
-              "unknown": 34
-            },
-            "original": {
               "positive": 0,
               "positive_bounds": [
                 0,
@@ -561,97 +505,201 @@
               ],
               "unknown": 20
             },
-            "original_minus_direct_count_bounds": [
-              -34,
-              20
-            ],
-            "pairs": 39,
-            "status": "not_testable"
-          },
-          "picus": {
-            "direct": {
-              "positive": 0,
-              "positive_bounds": [
-                0,
-                29
-              ],
-              "unknown": 29
-            },
             "original": {
-              "positive": 0,
+              "positive": 1,
               "positive_bounds": [
-                0,
-                27
+                1,
+                23
               ],
-              "unknown": 27
+              "unknown": 22
             },
             "original_minus_direct_count_bounds": [
-              -29,
-              27
+              -19,
+              23
             ],
             "pairs": 39,
-            "status": "not_testable"
+            "status": "inconclusive"
           },
-          "zkfuzz": {
+          "conscs": {
             "direct": {
-              "positive": 0,
+              "positive": 1,
               "positive_bounds": [
-                0,
-                21
-              ],
-              "unknown": 21
-            },
-            "original": {
-              "positive": 0,
-              "positive_bounds": [
-                0,
+                1,
                 13
               ],
-              "unknown": 13
+              "unknown": 12
             },
-            "original_minus_direct_count_bounds": [
-              -21,
-              13
-            ],
-            "pairs": 39,
-            "status": "not_testable"
-          }
-        },
-        "pooled": {
-          "direct": {
-            "positive": 0,
-            "positive_bounds": [
-              0,
-              164
-            ],
-            "unknown": 164
-          },
-          "original": {
-            "positive": 0,
-            "positive_bounds": [
-              0,
-              119
-            ],
-            "unknown": 119
-          },
-          "original_minus_direct_count_bounds": [
-            -164,
-            119
-          ],
-          "pairs": 234,
-          "status": "not_testable"
-        }
-      },
-      "joint_usable": {
-        "per_tool": {
-          "circom_civer": {
-            "direct": {
+            "original": {
               "positive": 0,
               "positive_bounds": [
                 0,
                 6
               ],
               "unknown": 6
+            },
+            "original_minus_direct_count_bounds": [
+              -13,
+              5
+            ],
+            "pairs": 39,
+            "status": "inconclusive"
+          },
+          "ecneproject": {
+            "direct": {
+              "positive": 0,
+              "positive_bounds": [
+                0,
+                12
+              ],
+              "unknown": 12
+            },
+            "original": {
+              "positive": 0,
+              "positive_bounds": [
+                0,
+                9
+              ],
+              "unknown": 9
+            },
+            "original_minus_direct_count_bounds": [
+              -12,
+              9
+            ],
+            "pairs": 39,
+            "status": "inconclusive"
+          },
+          "picus": {
+            "direct": {
+              "positive": 1,
+              "positive_bounds": [
+                1,
+                11
+              ],
+              "unknown": 10
+            },
+            "original": {
+              "positive": 0,
+              "positive_bounds": [
+                0,
+                8
+              ],
+              "unknown": 8
+            },
+            "original_minus_direct_count_bounds": [
+              -11,
+              7
+            ],
+            "pairs": 39,
+            "status": "inconclusive"
+          },
+          "zkfuzz": {
+            "direct": {
+              "positive": 1,
+              "positive_bounds": [
+                1,
+                9
+              ],
+              "unknown": 8
+            },
+            "original": {
+              "positive": 0,
+              "positive_bounds": [
+                0,
+                1
+              ],
+              "unknown": 1
+            },
+            "original_minus_direct_count_bounds": [
+              -9,
+              0
+            ],
+            "pairs": 39,
+            "status": "inconclusive"
+          }
+        },
+        "pooled": {
+          "direct": {
+            "positive": 4,
+            "positive_bounds": [
+              4,
+              73
+            ],
+            "unknown": 69
+          },
+          "original": {
+            "positive": 1,
+            "positive_bounds": [
+              1,
+              50
+            ],
+            "unknown": 49
+          },
+          "original_minus_direct_count_bounds": [
+            -72,
+            46
+          ],
+          "pairs": 234,
+          "status": "inconclusive"
+        }
+      },
+      "joint_usable": {
+        "per_tool": {
+          "circom_civer": {
+            "direct": {
+              "positive": 1,
+              "positive_bounds": [
+                1,
+                4
+              ],
+              "unknown": 3
+            },
+            "original": {
+              "positive": 0,
+              "positive_bounds": [
+                0,
+                3
+              ],
+              "unknown": 3
+            },
+            "original_minus_direct_count_bounds": [
+              -4,
+              2
+            ],
+            "pairs": 9,
+            "status": "inconclusive"
+          },
+          "circomspect": {
+            "direct": {
+              "positive": 0,
+              "positive_bounds": [
+                0,
+                20
+              ],
+              "unknown": 20
+            },
+            "original": {
+              "positive": 1,
+              "positive_bounds": [
+                1,
+                23
+              ],
+              "unknown": 22
+            },
+            "original_minus_direct_count_bounds": [
+              -19,
+              23
+            ],
+            "pairs": 38,
+            "status": "inconclusive"
+          },
+          "conscs": {
+            "direct": {
+              "positive": 1,
+              "positive_bounds": [
+                1,
+                6
+              ],
+              "unknown": 5
             },
             "original": {
               "positive": 0,
@@ -663,155 +711,107 @@
             },
             "original_minus_direct_count_bounds": [
               -6,
-              5
-            ],
-            "pairs": 9,
-            "status": "not_testable"
-          },
-          "circomspect": {
-            "direct": {
-              "positive": 0,
-              "positive_bounds": [
-                0,
-                38
-              ],
-              "unknown": 38
-            },
-            "original": {
-              "positive": 0,
-              "positive_bounds": [
-                0,
-                38
-              ],
-              "unknown": 38
-            },
-            "original_minus_direct_count_bounds": [
-              -38,
-              38
-            ],
-            "pairs": 38,
-            "status": "not_testable"
-          },
-          "conscs": {
-            "direct": {
-              "positive": 0,
-              "positive_bounds": [
-                0,
-                13
-              ],
-              "unknown": 13
-            },
-            "original": {
-              "positive": 0,
-              "positive_bounds": [
-                0,
-                13
-              ],
-              "unknown": 13
-            },
-            "original_minus_direct_count_bounds": [
-              -13,
-              13
+              4
             ],
             "pairs": 13,
-            "status": "not_testable"
+            "status": "inconclusive"
           },
           "ecneproject": {
             "direct": {
               "positive": 0,
               "positive_bounds": [
                 0,
-                20
+                8
               ],
-              "unknown": 20
+              "unknown": 8
             },
             "original": {
               "positive": 0,
               "positive_bounds": [
                 0,
-                20
+                9
               ],
-              "unknown": 20
+              "unknown": 9
             },
             "original_minus_direct_count_bounds": [
-              -20,
-              20
+              -8,
+              9
             ],
             "pairs": 20,
-            "status": "not_testable"
+            "status": "inconclusive"
           },
           "picus": {
             "direct": {
               "positive": 0,
               "positive_bounds": [
                 0,
-                23
+                7
               ],
-              "unknown": 23
+              "unknown": 7
             },
             "original": {
               "positive": 0,
               "positive_bounds": [
                 0,
-                23
+                7
               ],
-              "unknown": 23
+              "unknown": 7
             },
             "original_minus_direct_count_bounds": [
-              -23,
-              23
+              -7,
+              7
             ],
             "pairs": 23,
-            "status": "not_testable"
+            "status": "inconclusive"
           },
           "zkfuzz": {
             "direct": {
-              "positive": 0,
+              "positive": 1,
               "positive_bounds": [
-                0,
-                11
+                1,
+                3
               ],
-              "unknown": 11
+              "unknown": 2
             },
             "original": {
               "positive": 0,
               "positive_bounds": [
                 0,
-                11
+                1
               ],
-              "unknown": 11
+              "unknown": 1
             },
             "original_minus_direct_count_bounds": [
-              -11,
-              11
+              -3,
+              0
             ],
             "pairs": 11,
-            "status": "not_testable"
+            "status": "inconclusive"
           }
         },
         "pooled": {
           "direct": {
-            "positive": 0,
+            "positive": 3,
             "positive_bounds": [
-              0,
-              111
+              3,
+              48
             ],
-            "unknown": 111
+            "unknown": 45
           },
           "original": {
-            "positive": 0,
+            "positive": 1,
             "positive_bounds": [
-              0,
-              110
+              1,
+              48
             ],
-            "unknown": 110
+            "unknown": 47
           },
           "original_minus_direct_count_bounds": [
-            -111,
-            110
+            -47,
+            45
           ],
           "pairs": 114,
-          "status": "not_testable"
+          "status": "inconclusive"
         }
       }
     },
@@ -826,6 +826,7 @@
       "direct": "circom-security-direct-20261206T013713Z",
       "original": "circom-security-original-20261206T013713Z"
     },
+    "runs_final_sha256": "534a8277eee9fb49f3e29e5ad12473c8c69f976a4d9f95a5027f8a2669538d4a",
     "unknown_family_count": 17,
     "vulnerable_run_cells": 552
   }

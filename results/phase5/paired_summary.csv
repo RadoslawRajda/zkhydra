@@ -1,0 +1,8 @@
+tool,pairs,direct_strict,direct_unknown,direct_failure,original_strict,original_unknown,original_failure
+ALL,234,4,69,70,1,49,115
+circom_civer,39,1,7,26,0,3,34
+circomspect,39,0,20,1,1,22,0
+conscs,39,1,12,10,0,6,24
+ecneproject,39,0,12,5,0,9,19
+picus,39,1,10,10,0,8,12
+zkfuzz,39,1,8,18,0,1,26

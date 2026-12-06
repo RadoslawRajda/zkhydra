@@ -827,6 +827,11 @@ def generate(root, raw_root, final_path):
         "hypotheses_sha256": hashlib.sha256(
             (root / "hypotheses/hypotheses.yaml").read_bytes()
         ).hexdigest(),
+        "runs_final_sha256": (
+            hashlib.sha256(final_path.read_bytes()).hexdigest()
+            if final_path is not None
+            else None
+        ),
         "case_count": len(cases),
         "unknown_family_count": sum(
             r["family"] == "UNVERIFIED" for r in cases.values()
