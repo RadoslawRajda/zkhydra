@@ -18,6 +18,14 @@ For direct and original inputs, the reviewer compared the recorded target with t
 
 The independent CSV uses the D8 vocabulary. An empty outcome, an `unresolved` status and a row-specific reason record gaps in source attribution, interface reachability, native interpretation or checked scope. All unverified case-family assignments remain unresolved. The confidence field describes confidence in focal attribution and scope. Low confidence accompanies unresolved attribution. The strict and inclusive loose flags use `yes` or `no` for adjudicated rows and are empty for unresolved rows.
 
+## Agreement and reconciliation
+
+The sealed independent decisions agree with the original primary review on **72 of 83** sampled rows (86.75%). Treating an empty decision as `unresolved`, the unweighted Cohen κ is **0.7477**. The pre-reconciliation cross-tabulation is 39 unresolved/unresolved, 32 out-of-scope/out-of-scope, 1 loose/loose, 5 primary unresolved versus independent out-of-scope, 4 primary out-of-scope versus independent unresolved, 1 primary strict versus independent loose, and 1 primary in-scope miss versus independent unresolved. These are two agent judgments on sampled run cells, not independent human validation; several cells belong to the same case.
+
+All 11 disagreements were reconciled against the native logs, selected inputs, frozen proxy definitions and available case sources. The immutable [resolution ledger](../review/disagreement_resolution.csv) preserves both original decisions and records the final decision, reason and evidence for each key. Six primary decisions changed: five unresolved records became `out_of_scope_by_design`, and the KYT zkFuzz direct `in_scope_missed` became unresolved because the 500-generation log does not establish that a valid signed swap reached the affected gate. The Oxor IsNum2Bits ConsCS direct result remains `detected_strict`: its archived counterexample fixes the sole input and changes four designated output bits at the audited assignment. The other four primary decisions remain out of scope. The 83 reconciled sample rows now contain 41 out-of-scope, 40 unresolved, one strict detection and one loose detection. This final distribution is an adjudicated product and must not be reported as independent agreement.
+
+The reconciled 1,104-row final table has SHA-256 `534a8277eee9fb49f3e29e5ad12473c8c69f976a4d9f95a5027f8a2669538d4a`. The original primary table remains recoverable from the parent commit; the independent CSV and frozen sample are unchanged. Replaying `finalize_detection_review.py` validates all 331 semantic decisions and 1,104 run keys against the archived evidence. The two affected case-study tables were updated to reflect the reconciled direct decisions.
+
 ## Verification
 
 Run the following commands at the repository root with the immutable native snapshot mounted under `data/raw`.
