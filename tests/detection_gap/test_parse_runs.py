@@ -37,7 +37,11 @@ class RunTests(unittest.TestCase):
         self.assertEqual(len(short), 12)
         self.assertEqual({r['failure_type'] for r in short}, {'compile_error', 'timeout'})
         self.assertTrue(all(r['raw_outcome'] == 'tool_failure' and r['raw_findings_path'] for r in short))
-        self.assertEqual(len([r for r in rows if r['version']=='vulnerable' and r['mode']=='original' and r['input_scope']=='local_wrapper']), 36)
+        for mode in ('direct', 'original'):
+            for scope, count in (('full_project', 39), ('local_wrapper', 6), ('unavailable', 1)):
+                self.assertEqual(len([r for r in rows if r['version']=='vulnerable' and r['mode']==mode and r['input_scope']==scope]), count * 6)
+        direct_signfp = [r for r in rows if r['case_id']=='SignFp-nonunique-sign' and r['mode']=='direct' and r['version']=='vulnerable']
+        self.assertTrue(all(r['input_scope']=='unavailable' and r['raw_outcome'] != 'not_run' for r in direct_signfp))
         unavailable = [r for r in rows if r['version']=='vulnerable' and r['mode']=='original' and r['input_scope']=='unavailable']
         self.assertEqual(len(unavailable), 6)
         self.assertTrue(all(r['raw_outcome']=='not_run' and r['notes'] for r in unavailable))

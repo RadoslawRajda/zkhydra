@@ -79,10 +79,11 @@ def generate(manifest_path, raw_root):
     for case in manifest['cases']:
         for mode, name in RUNS.items():
             spec = case[mode]
-            scope = 'unavailable' if spec.get('unavailable') else ('local_wrapper' if spec['entrypoint'].startswith('local:') else 'full_project')
+            original = case['original']
+            scope = 'unavailable' if original.get('unavailable') else ('local_wrapper' if original['entrypoint'].startswith('local:') else 'full_project')
             target_dir = raw_root / name / case['name'] / mode
             target_path = target_dir / 'target.json'
-            target = load(target_path) if scope != 'unavailable' else None
+            target = load(target_path) if not spec.get('unavailable') else None
             if target and (target['case'] != case['name'] or target['mode'] != mode or target['target_id'] != spec['target_id']):
                 raise ValueError(f'Target identity mismatch: {target_path}')
             for version in ('vulnerable', 'patched'):
@@ -107,7 +108,7 @@ def generate(manifest_path, raw_root):
                             row['raw_findings_path'] = rel(log) if log.exists() else ''
                             row['notes'] += '; analyzer not invoked because shared compilation ' + target['precompile']
                         if scope == 'local_wrapper':
-                            row['notes'] += '; exclude from true original comparisons'
+                            row['notes'] += '; original partner is a local wrapper; exclude from true original comparisons'
                     rows.append(row)
     return rows
 
