@@ -98,8 +98,10 @@ def generate(manifest_path, raw_root):
                         outcome, failure, count, runtime, native = parse_tool(tool, target, tool_dir)
                         raw = tool_dir / 'raw.txt'
                         row.update(raw_outcome=outcome, failure_type=failure, n_findings=count, runtime_s=runtime, run_id=name,
-                                   tool_version=summaries[mode]['run']['versions'].get(tool) or '', provenance=rel(target_path),
+                                   tool_version=(summaries[mode]['run']['versions'].get(tool) or '') if tool != 'circom_civer' else '', provenance=rel(target_path),
                                    raw_findings_path=rel(raw) if raw.exists() else '', notes='Recorded tool outcome: ' + native)
+                        if tool == 'circom_civer':
+                            row['notes'] += '; recorded Circom compiler: ' + (summaries[mode]['run']['versions'].get(tool) or 'unknown')
                         if not (tool_dir / 'tool_output.json').exists():
                             log = target_dir / 'scratch' / 'compile.log'
                             row['raw_findings_path'] = rel(log) if log.exists() else ''
@@ -133,7 +135,7 @@ def main():
     validate(rows, cases)
     args.output.parent.mkdir(parents=True, exist_ok=True)
     with args.output.open('w', newline='', encoding='utf-8') as f:
-        writer = csv.DictWriter(f, fieldnames=FIELDS)
+        writer = csv.DictWriter(f, fieldnames=FIELDS, lineterminator='\n')
         writer.writeheader(); writer.writerows(rows)
     print(f'Validated and wrote {len(rows)} rows to {args.output}')
 
