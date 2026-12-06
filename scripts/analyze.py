@@ -379,13 +379,16 @@ def sok_gap_scenario(cases, runs, population, definition, confidence):
             # The frozen matrix says the six configured Circom adapters have no
             # backend/protocol proxy. This is a scope assumption, not a trial.
             missed = low = high = 1.0
+            wilson_low = wilson_high = ''
             rate_basis = 'frozen_no_proxy_assumption'
         elif n:
             lo, hi = wilson(k, n)
             missed, low, high = 1 - k/n, 1 - hi, 1 - lo
+            wilson_low, wilson_high = low, high
             rate_basis = 'benchmark_direct_case_any_tool'
         else:
             missed, low, high = None, 0.0, 1.0
+            wilson_low = wilson_high = ''
             rate_basis = 'no_classified_benchmark_case'
             rate_unidentified += count
         if missed is not None:
@@ -395,19 +398,20 @@ def sok_gap_scenario(cases, runs, population, definition, confidence):
         family_rows.append(dict(definition=definition, confidence=confidence,
                                 family=family, sok_cases=count, benchmark_cases=n,
                                 benchmark_detected=k, missed_point='' if missed is None else missed,
-                                missed_wilson_low=low, missed_wilson_high=high,
+                                missed_wilson_low=wilson_low, missed_wilson_high=wilson_high,
                                 rate_basis=rate_basis))
     unknown = by_family['UNVERIFIED']
     summary = dict(definition=definition, confidence=confidence,
                    population_count=total, crosswalk_mapped=total-unknown,
                    crosswalk_unverified=unknown,
+                   assumption_only_cases=by_family['F'],
                    rate_unidentified=rate_unidentified,
                    point_lower=mapped_point/total,
                    point_upper=(mapped_point+unknown+rate_unidentified)/total,
                    sensitivity_lower=mapped_low/total,
                    sensitivity_upper=(mapped_high+unknown)/total,
                    status='exploratory_scenario_not_population_estimate',
-                   assumptions='Disjoint SoK crosswalk; direct case-level any-tool attribution transports within families; F has zero configured proxy by frozen scope; unmapped SoK strata range from fully detected to fully missed. Wilson envelope excludes selection bias and is not a joint CI.')
+                   assumptions='Disjoint SoK crosswalk; direct case-level any-tool attribution transports within A-E; F is an assumption-only fixed scope contribution with no empirical rate or Wilson CI; rate_unidentified counts mapped strata with neither a benchmark rate nor fixed scope assumption; unmapped strata range from fully detected to fully missed. The scenario envelope excludes selection bias and is not a joint CI.')
     return summary, family_rows
 
 
@@ -500,7 +504,7 @@ COLUMNS = {
  'hypothesis_observations.csv':'family tool proxy_prediction positive known unresolved assessment',
  'prediction_endpoints.csv':'id prediction endpoint contrary_observation status reason evidence_path',
  'prediction_contradictions.csv':'prediction count evidence_path selection',
- 'sok_extrapolation.csv':'definition confidence population_count crosswalk_mapped crosswalk_unverified rate_unidentified point_lower point_upper sensitivity_lower sensitivity_upper status assumptions',
+ 'sok_extrapolation.csv':'definition confidence population_count crosswalk_mapped crosswalk_unverified assumption_only_cases rate_unidentified point_lower point_upper sensitivity_lower sensitivity_upper status assumptions',
  'sok_gap_by_family.csv':'definition confidence family sok_cases benchmark_cases benchmark_detected missed_point missed_wilson_low missed_wilson_high rate_basis',
  'representativeness.csv':'population dimension category count denominator source',
 }
@@ -576,9 +580,11 @@ def write_figures(output, rows, signatures):
         gridspec_kw={'height_ratios': [2, 1.4], 'hspace': 0.06},
     )
     xs = list(range(len(signatures)))
-    bars.bar(xs, [int(row['cases']) for row in signatures], color='#356a9a')
+    counts = [int(row['cases']) for row in signatures]
+    bars.bar(xs, counts, color='#356a9a')
+    bars.set_ylim(0, max(1, max(counts, default=0)) * 1.15)
     bars.set_ylabel('Cases')
-    bars.set_title('Direct vulnerable inputs: strict attribution signatures')
+    bars.set_title('Direct vulnerable inputs: strict attribution signatures', pad=12)
     for x, row in zip(xs, signatures):
         bars.text(x, int(row['cases']), row['cases'], ha='center', va='bottom')
         active = set() if row['signature'] == '(none)' else set(row['signature'].split('|'))

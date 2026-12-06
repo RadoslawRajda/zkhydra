@@ -2,6 +2,16 @@
 
 The entries below record the current analysis choices; historical evidence and unresolved validation are retained.
 
+## Explicit nonempirical SoK family F contribution
+
+- **Decision:** Leave `missed_wilson_low` and `missed_wilson_high` blank for F and any mapped family without benchmark cases. Add `assumption_only_cases` to the SoK summary, derived from the F weight, and define `rate_unidentified` as mapped cases with neither benchmark cases nor a fixed scope assumption. Keep F's fixed missed-attribution contribution in the exploratory scenario envelope.
+- **Alternatives:** Display 1.0–1.0 as though it were a Wilson interval from zero observations, or remove F from the scenario entirely.
+- **Rationale:** F has no labeled corpus case; the fixed contribution follows the frozen configured-tool scope assumption, not sampling. A degenerate interval in columns named Wilson incorrectly suggests empirical precision.
+- **Results impact:** The weighted scenario values are unchanged; the output now distinguishes 23 assumption-only SoK cases from 21 unmapped cases and from any mapped family without a rate. A `rate_unidentified` value of zero does not mean every mapped family was measured.
+- **Reversibility:** Recompute from a future benchmark with verified F examples or revise the scope scenario in a versioned analysis; preserve the current exploratory output and frozen hypotheses.
+
+The signature plot also reserves top-axis headroom so the 44-case empty-signature count does not collide with its title. This changes rendering only; its table and attribution meaning remain the same.
+
 ## Endpoint provenance and exploratory SoK scenario
 
 - **Decision:** Preserve separate strict, inclusive-loose, miss, out-of-scope, failure, not-run, and unresolved counts in family tables. A method union requires evidence from its constituent tools: any strict detection wins, then loose; an established in-scope miss remains a miss; only all-out-of-scope, all-failed, or all-unrun constituents receive those homogeneous statuses. Mixed weaker evidence remains unresolved. Count each direct case once in an UpSet-style strict tool-signature plot, including the empty set, and group vulnerable failures by tool, mode, family, and type with an explicit unverified-family stratum.
