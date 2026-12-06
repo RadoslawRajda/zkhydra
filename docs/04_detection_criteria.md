@@ -1,5 +1,10 @@
 # Detection criteria and review proposals
 
+For the deterministic preliminary Phase 4 ledger and pending review queue,
+see [05_review_ledger.md](05_review_ledger.md). Its only automatic decisions
+preserve recorded `tool_failure` and `not_run` outcomes; all reports and
+completed negatives remain pending semantic review.
+
 These criteria apply the property definitions and family–tool matrix frozen at `hypotheses-frozen`. The unit is a focal case, configured tool, input mode and version. Keep the tool's recorded outcome separate from the review decision. Inspect the resolved entrypoint, field, dependencies and component instance for that run. Direct and original are input modes. Either can contain vulnerable code. Confirm the version and whether that entrypoint reaches the focal code before attributing a finding. [Frozen hypotheses](../hypotheses/hypotheses.yaml) · [Tool properties](03_tool_properties.md)
 
 ## Vulnerable-input detections
