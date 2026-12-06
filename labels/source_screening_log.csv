@@ -1,24 +1,24 @@
 url,status,reason
-"https://github.com/zksecurity/zkbugs/blob/a0eed744ba1a816acaa2fae597f4e79b4fd01aea/reports/documents/veridise-arianee.pdf","UNVERIFIED","Direct-page extract may be incomplete; full screening not established."
-"https://developer.unirep.io/assets/files/VAR_Unirep-fd2248829d28ad53c4c2a01ef87d9015.pdf","QUARANTINED","Screening term detected in available direct-page extract."
-"https://github.com/aptos-labs/keyless-zk-proofs/issues/50","UNVERIFIED","Direct-page extract may be incomplete; full screening not established."
-"https://github.com/inference-labs-inc/subnet-2-circom/pull/2","UNVERIFIED","Direct-page extract may be incomplete; full screening not established."
-"https://github.com/zksecurity/zkbugs/blob/a0eed744ba1a816acaa2fae597f4e79b4fd01aea/reports/documents/veridise-panther.pdf","UNVERIFIED","Direct-page extract may be incomplete; full screening not established."
-"https://github.com/zksecurity/zkbugs/blob/a0eed744ba1a816acaa2fae597f4e79b4fd01aea/reports/documents/veridise-panther-2.pdf","UNVERIFIED","Direct-page extract may be incomplete; full screening not established."
-"https://veridise.com/wp-content/uploads/2025/11/VAR-PantherProtocol-240926-V8.pdf","UNVERIFIED","Direct-page extract may be incomplete; full screening not established."
-"https://github.com/rarimo/passport-zk-circuits/pull/60","UNVERIFIED","Direct-page extract may be incomplete; full screening not established."
-"https://semaphore.pse.dev/Semaphore_3.0.0_Audit.pdf","UNVERIFIED","Direct-page extract may be incomplete; full screening not established."
-"https://github.com/zksecurity/zkbugs/blob/a0eed744ba1a816acaa2fae597f4e79b4fd01aea/reports/documents/veridise-telepathy.pdf","UNVERIFIED","Direct-page extract may be incomplete; full screening not established."
-"https://github.com/zksecurity/zkbugs/blob/a0eed744ba1a816acaa2fae597f4e79b4fd01aea/reports/documents/matterlabs-zkemail.pdf","UNVERIFIED","Direct-page extract may be incomplete; full screening not established."
-"https://docs.zk.email/files/matterlabs-zkemail-audit-report.pdf","UNVERIFIED","Direct-page extract may be incomplete; full screening not established."
-"https://leastauthority.com/static/publications/LeastAuthority_Ethereum_Foundation_Zkopru_zk-SNARK_Circuits_Smart_Contracts_Final_Audit_Report.pdf","UNVERIFIED","Direct-page extract may be incomplete; full screening not established."
-"https://oxor-io.github.io/public_audits/Privacy%20Pools/Privacy%20Pools%20v1%20Audit%20Report.pdf","UNVERIFIED","Direct-page extract may be incomplete; full screening not established."
-"https://zk.email/blog-media/zkemail-audit/zellic-audit-report.pdf","UNVERIFIED","Direct-page extract may be incomplete; full screening not established."
-"https://leastauthority.com/wp-content/uploads/2026/03/Least-Authority-TACEO-OPRF-Circom-Circuits-Combined-Final-Audit-Report.pdf","QUARANTINED","Screening term detected in available direct-page extract."
-"https://hexens.io/audit-reports/avacloud-circuits-apr-2025","UNVERIFIED","Direct-page extract may be incomplete; full screening not established."
-"https://github.com/gloamtrade/gloam/blob/main/contracts/audit/REMEDIATION.md","UNVERIFIED","Direct-page extract may be incomplete; full screening not established."
-"https://github.com/ZKELLA-org/zkella/blob/1eb2df129ec13dbd9f86bd80d538b2bd4becdb8d/docs/SECURITY_AUDIT_TRANCHE1.md","UNVERIFIED","Direct-page extract may be incomplete; full screening not established."
-"https://github.com/ZKELLA-org/zkella/commit/bd731d46443620abb2c2bfba529c7262308558b7","UNVERIFIED","Direct-page extract may be incomplete; full screening not established."
-"https://github.com/punkadillo/anoncitizen/blob/e83f04016133d336b4691cb08f7c55372ce84adf/SECURITY_AUDIT.md","UNVERIFIED","Direct-page extract may be incomplete; full screening not established."
-"https://github.com/nikoumba/zk_whitelist/issues/53","UNVERIFIED","Direct-page extract may be incomplete; full screening not established."
-"https://github.com/EkuboProtocol/privacy-pools/issues/7","QUARANTINED","Raters disclosed analyzer mention and witness; both attempts stopped."
+https://github.com/zksecurity/zkbugs/blob/a0eed744ba1a816acaa2fae597f4e79b4fd01aea/reports/documents/veridise-arianee.pdf,UNVERIFIED,Pinned GitHub auditor PDF: 21 pages extracted; three had little text; named analyzer term detected. Context and complete screening remain unverified.
+https://developer.unirep.io/assets/files/VAR_Unirep-fd2248829d28ad53c4c2a01ef87d9015.pdf,UNVERIFIED,Screening term in available extract; context and complete document remain unverified.
+https://github.com/aptos-labs/keyless-zk-proofs/issues/50,UNVERIFIED,Direct-page extract may be incomplete; full screening not established.
+https://github.com/inference-labs-inc/subnet-2-circom/pull/2,UNVERIFIED,Direct-page extract may be incomplete; full screening not established.
+https://github.com/zksecurity/zkbugs/blob/a0eed744ba1a816acaa2fae597f4e79b4fd01aea/reports/documents/veridise-panther.pdf,UNVERIFIED,Pinned GitHub auditor PDF: All 114 pages extracted; named analyzer term detected. Context and complete screening remain unverified.
+https://github.com/zksecurity/zkbugs/blob/a0eed744ba1a816acaa2fae597f4e79b4fd01aea/reports/documents/veridise-panther-2.pdf,SCREENED,Pinned GitHub blob aaf9f890675b45ee78e33cbc27e01f8560673442; pdftotext extracted all 14 pages; OCR processed 28 embedded images. No named analyzer or evaluation screening terms detected; automated extraction and OCR have limits.
+https://veridise.com/wp-content/uploads/2025/11/VAR-PantherProtocol-240926-V8.pdf,UNVERIFIED,Direct-page extract may be incomplete; full screening not established.
+https://github.com/rarimo/passport-zk-circuits/pull/60,UNVERIFIED,Direct-page extract may be incomplete; full screening not established.
+https://semaphore.pse.dev/Semaphore_3.0.0_Audit.pdf,UNVERIFIED,Direct-page extract may be incomplete; full screening not established.
+https://github.com/zksecurity/zkbugs/blob/a0eed744ba1a816acaa2fae597f4e79b4fd01aea/reports/documents/veridise-telepathy.pdf,UNVERIFIED,Pinned GitHub auditor PDF: 51 pages extracted; one had little text; named analyzer term detected. Context and complete screening remain unverified.
+https://github.com/zksecurity/zkbugs/blob/a0eed744ba1a816acaa2fae597f4e79b4fd01aea/reports/documents/matterlabs-zkemail.pdf,SCREENED,Pinned GitHub blob 9dcb595b7deb55b83bbe9c7871ddf85faa5e871d; pdftotext extracted all 30 pages; OCR processed 2 embedded images. No named analyzer or evaluation screening terms detected; automated extraction and OCR have limits.
+https://docs.zk.email/files/matterlabs-zkemail-audit-report.pdf,UNVERIFIED,Direct-page extract may be incomplete; full screening not established.
+https://leastauthority.com/static/publications/LeastAuthority_Ethereum_Foundation_Zkopru_zk-SNARK_Circuits_Smart_Contracts_Final_Audit_Report.pdf,UNVERIFIED,Direct-page extract may be incomplete; full screening not established.
+https://oxor-io.github.io/public_audits/Privacy%20Pools/Privacy%20Pools%20v1%20Audit%20Report.pdf,UNVERIFIED,Direct-page extract may be incomplete; full screening not established.
+https://zk.email/blog-media/zkemail-audit/zellic-audit-report.pdf,UNVERIFIED,Direct-page extract may be incomplete; full screening not established.
+https://leastauthority.com/wp-content/uploads/2026/03/Least-Authority-TACEO-OPRF-Circom-Circuits-Combined-Final-Audit-Report.pdf,UNVERIFIED,Screening term in available extract; context and complete document remain unverified.
+https://hexens.io/audit-reports/avacloud-circuits-apr-2025,UNVERIFIED,Direct-page extract may be incomplete; full screening not established.
+https://github.com/gloamtrade/gloam/blob/main/contracts/audit/REMEDIATION.md,UNVERIFIED,Direct-page extract may be incomplete; full screening not established.
+https://github.com/ZKELLA-org/zkella/blob/1eb2df129ec13dbd9f86bd80d538b2bd4becdb8d/docs/SECURITY_AUDIT_TRANCHE1.md,UNVERIFIED,Direct-page extract may be incomplete; full screening not established.
+https://github.com/ZKELLA-org/zkella/commit/bd731d46443620abb2c2bfba529c7262308558b7,UNVERIFIED,Direct-page extract may be incomplete; full screening not established.
+https://github.com/punkadillo/anoncitizen/blob/e83f04016133d336b4691cb08f7c55372ce84adf/SECURITY_AUDIT.md,UNVERIFIED,Direct-page extract may be incomplete; full screening not established.
+https://github.com/nikoumba/zk_whitelist/issues/53,UNVERIFIED,Direct-page extract may be incomplete; full screening not established.
+https://github.com/EkuboProtocol/privacy-pools/issues/7,QUARANTINED,Raters disclosed analyzer mention and witness; both attempts stopped.

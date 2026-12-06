@@ -144,3 +144,7 @@ The entries below record the current analysis choices; historical evidence and u
 - **Rationale:** Both raters encountered an analyzer attribution and witness on the issue page. Automated direct-page extraction can flag screening terms but may be incomplete, so an absence of terms does not establish safety.
 - **Results impact:** Neither attempt produced a labels CSV or commit; neither contributes labels. Withheld sources may leave fields unverified. Rater B's transient PDF and text files remain in the discarded worktree as incident evidence and must not be reused.
 - **Reversibility:** Preserve the discarded worktrees and screening log for audit. A future complete non-blind review may restore specific direct URLs with documented evidence and a fresh rater context.
+
+Audit reports can contain their own proof or witness without exposing study outputs. A screening-term match alone establishes neither an analyzer result nor a study result; documents with incomplete screening remain `UNVERIFIED`. The named-analyzer exposures reported for Ekubo and SignFp remain quarantined.
+
+A bounded follow-up retrieved five pinned auditor PDFs directly via the GitHub connector. Two passed automated screening of extracted text on every page and OCR of embedded images, and their direct URLs were restored. The other three remain withheld because analyzer terms occurred or text coverage was incomplete. Extraction and OCR have limits; see the non-blind screening log.
