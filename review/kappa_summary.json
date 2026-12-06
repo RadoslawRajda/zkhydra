@@ -1,0 +1,133 @@
+{
+  "rater_version": "v5",
+  "bootstrap": {
+    "method": "paired case-level percentile, linearly interpolated, defined draws only",
+    "seed": 20261206,
+    "draws_per_estimate": 10000,
+    "case_order": "case_id ascending"
+  },
+  "unverified": {
+    "family": {
+      "both_unverified": 17,
+      "only_a_unverified": 0,
+      "only_b_unverified": 0,
+      "both_classified": 29,
+      "both_unverified_fraction_all": 0.3695652173913043
+    },
+    "sok_category": {
+      "both_unverified": 17,
+      "only_a_unverified": 0,
+      "only_b_unverified": 0,
+      "both_classified": 29,
+      "both_unverified_fraction_all": 0.3695652173913043
+    },
+    "layer": {
+      "both_unverified": 17,
+      "only_a_unverified": 0,
+      "only_b_unverified": 0,
+      "both_classified": 29,
+      "both_unverified_fraction_all": 0.3695652173913043
+    }
+  },
+  "all_cases": {
+    "family": {
+      "n": 46,
+      "agreements": 41,
+      "disagreements": 5,
+      "observed_agreement": 0.8913043478260869,
+      "chance_agreement": 0.2495274102079395,
+      "kappa": 0.8551637279596978,
+      "bootstrap_percentile_95_ci": [
+        0.7252063430864356,
+        0.9695565850430179
+      ],
+      "bootstrap_defined": 10000,
+      "bootstrap_undefined": 0
+    },
+    "sok_category": {
+      "n": 46,
+      "agreements": 45,
+      "disagreements": 1,
+      "observed_agreement": 0.9782608695652174,
+      "chance_agreement": 0.39224952741020797,
+      "kappa": 0.9642301710730948,
+      "bootstrap_percentile_95_ci": [
+        0.8878937409601554,
+        1.0
+      ],
+      "bootstrap_defined": 10000,
+      "bootstrap_undefined": 0
+    },
+    "layer": {
+      "n": 46,
+      "agreements": 46,
+      "disagreements": 0,
+      "observed_agreement": 1.0,
+      "chance_agreement": 0.45841209829867674,
+      "kappa": 1.0,
+      "bootstrap_percentile_95_ci": [
+        1.0,
+        1.0
+      ],
+      "bootstrap_defined": 10000,
+      "bootstrap_undefined": 0
+    }
+  },
+  "mutually_classifiable": {
+    "family": {
+      "n": 29,
+      "agreements": 24,
+      "disagreements": 5,
+      "observed_agreement": 0.8275862068965517,
+      "chance_agreement": 0.28418549346016647,
+      "kappa": 0.7591362126245847,
+      "bootstrap_percentile_95_ci": [
+        0.5411256109788194,
+        0.947935368043088
+      ],
+      "bootstrap_defined": 10000,
+      "bootstrap_undefined": 0
+    },
+    "sok_category": {
+      "n": 29,
+      "agreements": 28,
+      "disagreements": 1,
+      "observed_agreement": 0.9655172413793104,
+      "chance_agreement": 0.643281807372176,
+      "kappa": 0.9033333333333333,
+      "bootstrap_percentile_95_ci": [
+        0.7109634551495017,
+        1.0
+      ],
+      "bootstrap_defined": 9992,
+      "bootstrap_undefined": 8
+    },
+    "layer": {
+      "n": 29,
+      "agreements": 29,
+      "disagreements": 0,
+      "observed_agreement": 1.0,
+      "chance_agreement": 0.8097502972651606,
+      "kappa": 1.0,
+      "bootstrap_percentile_95_ci": [
+        1.0,
+        1.0
+      ],
+      "bootstrap_defined": 9610,
+      "bootstrap_undefined": 390
+    }
+  },
+  "review_counts": {
+    "categorical_disagreements": 6,
+    "categorical_disagreements_resolved": 6,
+    "confidence_only_disagreements": 4,
+    "final_classified": 29,
+    "final_unverified": 17
+  },
+  "input_sha256": {
+    "labels/rater_a_labels.csv": "433615463462ac61f5a3351534a185128b58a73d2616858912c7c6937e3e8d4f",
+    "labels/rater_b_labels.csv": "9775b86c83e421219ec92244f3e1f9b04a1f503fa6d382eb2c2b363376e9db03",
+    "labels/primary_source_index.csv": "30e868ad398c6d6abdd3c1fd35e8dc4468a86f78768a663e898bea9aeb809a4d",
+    "review/label_disagreements.csv": "72c06c8cdefa0fe96e0e744893c50cd3940096939d7a059b883504bb49d7d49f"
+  }
+}
