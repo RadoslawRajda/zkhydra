@@ -1,0 +1,38 @@
+source:
+  title: "SoK: What Don’t We Know? Understanding Security Vulnerabilities in SNARKs"
+  authors: [Stefanos Chaliasos, Jens Ernstberger, David Theodore, David Wong, Mohammad Jahanara, Benjamin Livshits]
+  publication: "33rd USENIX Security Symposium, 2024"
+  url: https://www.usenix.org/system/files/usenixsecurity24-chaliasos.pdf
+  arxiv: https://arxiv.org/abs/2402.15293
+  pages: "Printed proceedings pages; PDF page = printed page - 3853."
+layers:
+  - {name: Circuit, reference: "Section 3.1 and Section 5; Table 2, pp. 3857–3858, 3860–3861"}
+  - {name: Frontend, reference: "Section 3.1 and Section 7.1; Table 6, pp. 3858, 3864"}
+  - {name: Backend, reference: "Section 3.1 and Section 7.2; Table 6, pp. 3858, 3864"}
+  - {name: Integration, reference: "Section 3.1 and Section 6; Table 2, pp. 3859–3860, 3863"}
+vulnerability_types:
+  - {id: V1, name: Under-Constrained, layer: Circuit, reference: "Section 5.1; Table 4, p. 3861"}
+  - {id: V2, name: Over-Constrained, layer: Circuit, reference: "Section 5.1; Table 4, p. 3861"}
+  - {id: V3, name: Computational/Hints Error, layer: Circuit, reference: "Section 5.1, pp. 3861–3862"}
+  - {id: V4, name: Passing Unchecked Data, layer: Integration, reference: "Section 6.1; Table 5, p. 3863"}
+  - {id: V5, name: Proof Delegation Error, layer: Integration, reference: "Section 6.1; Table 5, p. 3863"}
+  - {id: V6, name: Proof Composition Error, layer: Integration, reference: "Section 6.1; Table 5, p. 3863"}
+  - {id: V7, name: ZKP Complementary Logic Error, layer: Integration, reference: "Section 6.1; Table 5, p. 3863"}
+  - {id: V8, name: Incorrect Constraint Compilation, layer: Frontend, reference: "Section 7.1; Table 6, p. 3864"}
+  - {id: V9, name: Witness Generation Error, layer: Frontend, reference: "Section 7.1; Table 6, p. 3864"}
+  - {id: V10, name: Setup Error, layer: Backend, reference: "Section 7.2; Table 6, p. 3864"}
+  - {id: V11, name: Prover Error, layer: Backend, reference: "Section 7.2; Table 6, p. 3864"}
+  - {id: V12, name: Unsafe Verifier, layer: Backend, reference: "Section 7.2; Table 6, p. 3864"}
+root_causes:
+  # Names below follow the numbered Section 5.2/6.2 headings; Table 4 has variant spellings for R1 and R7.
+  - {id: R1, name: Assigned but not Constrained, table_name: Assigned but Unconstrained, reference: "Section 5.2, p. 3862; Table 4, p. 3861"}
+  - {id: R2, name: Missing Input Constraints, reference: "Section 5.2, p. 3862; Table 4, p. 3861"}
+  - {id: R3, name: Unsafe Reuse of Circuit, reference: "Section 5.2, p. 3862; Table 4, p. 3861"}
+  - {id: R4, name: Wrong translation of logic into constraints, reference: "Section 5.2, p. 3862; Table 4, p. 3861"}
+  - {id: R5, name: Incorrect Custom Gates, reference: "Section 5.2, p. 3862; Table 4, p. 3861"}
+  - {id: R6, name: Out-of-Circuit Computation Not Being Constrained, reference: "Section 5.2, p. 3862; Table 4, p. 3861"}
+  - {id: R7, name: Arithmetic Field Error, table_name: Arithmetic Field Errors, reference: "Section 5.2, p. 3862; Table 4, p. 3861"}
+  - {id: R8, name: Bad Circuit/Protocol Design, reference: "Section 5.2, pp. 3862–3863; Table 4, p. 3861"}
+  - {id: R9, name: Other Programming Errors, reference: "Section 5.2, p. 3863; Table 4, p. 3861"}
+  - {id: R10, name: Missing Validation Input, reference: "Section 6.2; Table 5, p. 3863"}
+  - {id: R11, name: Integration Design Error, reference: "Section 6.2, p. 3864; Table 5, p. 3863"}
