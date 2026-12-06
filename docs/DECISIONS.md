@@ -136,3 +136,11 @@ The entries below record the current analysis choices; historical evidence and u
 - **Rationale:** A filename inventory preserves the pre-analysis restriction and includes ignored artifacts. Recipe ordering prevents `make -j all` from starting downstream prerequisites before the gate succeeds. Git-fixture tests exercise the gate without exposing actual outcomes.
 - **Results impact:** The gate creates no outcomes and does not freeze hypotheses itself. `results/runs.csv` and three exact pre-existing non-family report paths remain exempt; those report paths must not be repurposed for aggregates. All family-by-method/tool outputs must use reserved paths. The gate cannot prevent arbitrary scripts, terminal inspection, external paths, tag rewriting, or aggregates hidden in exempt files; this is a build-entry safeguard rather than an isolation boundary.
 - **Reversibility:** Change output path policy only through a reviewed, documented protocol revision. Keep `hypotheses-frozen` immutable; a hypothesis change after freezing requires an explicit deviation record and a separate reviewed study plan, rather than silently updating the tag or file.
+
+## SignFp source quarantine and blind-rater restart
+
+- **Decision:** Discard Rater A v2 and quarantine the manifest-linked SignFp issue; retain the permitted source-code URL and restart the rater in a fresh context.
+- **Alternatives:** Continue the exposed attempt or retain the issue as an allowed source.
+- **Rationale:** The rater disclosed an analyzer verification result in the otherwise permitted issue. A direct primary URL alone does not guarantee a result-free document.
+- **Results impact:** The attempt produced no labels CSV or commit and contributes no labels. The issue exclusion may leave claims unverified.
+- **Reversibility:** Preserve the incident record; a future reviewed protocol may reconsider the source while documenting its reasoning and maintaining an uncontaminated rating context.
