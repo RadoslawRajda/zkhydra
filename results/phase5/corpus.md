@@ -1,0 +1,17 @@
+| family | confidence | source | cases |
+| --- | --- | --- | --- |
+| A | high | manual | 4 |
+| A | high | zkbugs | 4 |
+| A | medium | manual | 1 |
+| A | medium | zkbugs | 1 |
+| B | high | manual | 3 |
+| B | high | zkbugs | 4 |
+| B | medium | zkbugs | 4 |
+| C | high | zkbugs | 1 |
+| D | high | zkbugs | 3 |
+| D | medium | zkbugs | 1 |
+| E | high | manual | 1 |
+| E | high | zkbugs | 1 |
+| E | medium | manual | 1 |
+| UNVERIFIED | UNVERIFIED | manual | 6 |
+| UNVERIFIED | UNVERIFIED | zkbugs | 11 |

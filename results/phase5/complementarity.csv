@@ -1,0 +1,16 @@
+tool_a,tool_b,both,only_a,only_b,union
+circom_civer,circomspect,0,1,0,1
+circom_civer,conscs,1,0,0,1
+circom_civer,ecneproject,0,1,0,1
+circom_civer,picus,0,1,1,2
+circom_civer,zkfuzz,1,0,0,1
+circomspect,conscs,0,0,1,1
+circomspect,ecneproject,0,0,0,0
+circomspect,picus,0,0,1,1
+circomspect,zkfuzz,0,0,1,1
+conscs,ecneproject,0,1,0,1
+conscs,picus,0,1,1,2
+conscs,zkfuzz,1,0,0,1
+ecneproject,picus,0,0,1,1
+ecneproject,zkfuzz,0,0,1,1
+picus,zkfuzz,0,1,1,2

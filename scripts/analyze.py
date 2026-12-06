@@ -141,6 +141,10 @@ def stats(rows, definition):
     k = sum(v is True for v in vals)
     n = len(rows)
     known = sum(v is not None for v in vals)
+    strict = sum(r['adjudicated_outcome'] == 'detected_strict' for r in rows)
+    loose_only = sum(r['adjudicated_outcome'] == 'detected_loose' for r in rows)
+    missed = sum(r['adjudicated_outcome'] == 'in_scope_missed' for r in rows)
+    outscope = sum(r['adjudicated_outcome'] == 'out_of_scope_by_design' for r in rows)
     failed = sum(r['raw_outcome'] == 'tool_failure' for r in rows)
     not_run = sum(r['raw_outcome'] == 'not_run' for r in rows)
     unresolved = n - known - failed - not_run
@@ -148,7 +152,10 @@ def stats(rows, definition):
     el, eh = wilson(k, n)
     cl, ch = wilson(k, cond)
     return dict(cases=n, known=known, positive=k, unresolved=unresolved,
-                failures=failed, not_run=not_run, conditional_n=cond,
+                detected_strict=strict, detected_loose=strict+loose_only,
+                detected_loose_additional=loose_only,
+                in_scope_missed=missed, out_of_scope_by_design=outscope,
+                tool_failure=failed, failures=failed, not_run=not_run, conditional_n=cond,
                 effective_recall=k/n if n else '', effective_ci_low=el if el is not None else '', effective_ci_high=eh if eh is not None else '',
                 conditional_recall=k/cond if cond else '', conditional_ci_low=cl if cl is not None else '', conditional_ci_high=ch if ch is not None else '',
                 failure_rate=failed/n if n else '', lower=k/n if n else '', upper=(k+unresolved+not_run)/n if n else '')
@@ -187,21 +194,25 @@ def method_rows(rows):
             for split, value in [('all','all'), ('confidence',r['_case']['label_confidence'] or 'unknown'), ('source',r['_manifest']['source'] or 'unknown')]:
                 groups[(view, family, r['method'], split, value, r['case_id'])].append(r)
     combined = defaultdict(list)
-    for (view, family, method, split, value, case), rs in groups.items():
+    for (view, family, method, split, value, _case), rs in groups.items():
+        outcomes = {r['adjudicated_outcome'] for r in rs}
+        # A method-level scope claim is established only by the constituent
+        # evidence. An unrelated positive or mixed failures are not a miss.
+        if 'detected_strict' in outcomes:
+            out, raw = 'detected_strict', 'reported'
+        elif 'detected_loose' in outcomes:
+            out, raw = 'detected_loose', 'reported'
+        elif 'in_scope_missed' in outcomes:
+            out, raw = 'in_scope_missed', 'no_report'
+        elif outcomes == {'out_of_scope_by_design'}:
+            out, raw = 'out_of_scope_by_design', 'no_report'
+        elif all(r['raw_outcome'] == 'tool_failure' for r in rs):
+            out, raw = 'tool_failure', 'tool_failure'
+        elif all(r['raw_outcome'] == 'not_run' for r in rs):
+            out, raw = 'not_run', 'not_run'
+        else:
+            out, raw = '', 'reported'
         for definition in ('strict', 'loose'):
-            vals = [detected(r, definition) for r in rs]
-            # A method failure means every constituent tool failed. An unknown
-            # component can still detect the case unless another already did.
-            if True in vals:
-                out, raw = 'detected_strict', 'reported'
-            elif all(r['raw_outcome']=='tool_failure' for r in rs):
-                out, raw = 'tool_failure', 'tool_failure'
-            elif any(r['raw_outcome']=='not_run' for r in rs):
-                out, raw = 'not_run', 'not_run'
-            elif None in vals:
-                out, raw = '', 'reported'
-            else:
-                out, raw = 'in_scope_missed', 'no_report'
             combined[(view, family, method, split, value, definition)].append({'adjudicated_outcome':out, 'raw_outcome':raw})
     return [dict(view=view, family=f, method=m, split=split, split_value=value, definition=definition, **stats(rs, 'strict'))
             for (view,f,m,split,value,definition),rs in sorted(combined.items())]
@@ -217,6 +228,20 @@ def greedy_cover(sets):
         selected.append((tool, len(gain)))
         uncovered -= gain
     return selected
+
+
+def detection_signatures(direct):
+    """Count each direct vulnerable case once by its strict-positive tool set."""
+    by_case = defaultdict(set)
+    for row in direct:
+        case_id = row['case_id']
+        by_case[case_id]  # Retain cases with no strict attribution.
+        if row['adjudicated_outcome'] == 'detected_strict':
+            by_case[case_id].add(row['tool'])
+    counts = Counter(tuple(sorted(tools)) for tools in by_case.values())
+    return [dict(signature='|'.join(signature) if signature else '(none)',
+                 cases=count, tools_count=len(signature))
+            for signature, count in sorted(counts.items(), key=lambda item: (-item[1], item[0]))]
 
 
 def prediction_endpoints(hypotheses, scientific, operability, scientific_path, operability_path, runs_path):
@@ -391,6 +416,17 @@ def analyze(cases, manifest, rows, hypotheses=None):
     direct = [r for r in rows if r['mode'] == 'direct' and r['version'] == 'vulnerable']
     failures = Counter((r['tool'], r['method'], r['raw_outcome'], r['failure_type']) for r in rows)
     result['failures.csv'] = [dict(tool=t, method=m, raw_outcome=o, failure_type=f, count=n) for (t,m,o,f),n in sorted(failures.items())]
+    failure_groups = Counter()
+    for r in rows:
+        if r['version'] != 'vulnerable' or r['raw_outcome'] != 'tool_failure':
+            continue
+        families = r['_families'] or {'UNVERIFIED'}
+        for family in families:
+            failure_groups[r['tool'], r['method'], r['mode'], family, r['failure_type']] += 1
+    result['failure_taxonomy.csv'] = [
+        dict(tool=t, method=m, mode=mode, family=family, failure_type=kind, run_cells=n)
+        for (t, m, mode, family, kind), n in sorted(failure_groups.items())
+    ]
     bykey = {(r['case_id'], r['tool'], r['mode'], r['version']): r for r in rows}
     paired = []
     for d in direct:
@@ -420,6 +456,7 @@ def analyze(cases, manifest, rows, hypotheses=None):
     for r in direct:
         bycase[r['case_id']].append(r)
         if detected(r, 'strict') is True: sets[r['tool']].add(r['case_id'])
+    result['detection_signatures.csv'] = detection_signatures(direct)
     tools = sorted({r['tool'] for r in direct})
     result['complementarity.csv'] = [dict(tool_a=a, tool_b=b, both=len(sets[a]&sets[b]), only_a=len(sets[a]-sets[b]), only_b=len(sets[b]-sets[a]), union=len(sets[a]|sets[b])) for a,b in itertools.combinations(tools,2)]
     result['set_cover.csv'] = [dict(step=i, tool=t, newly_covered=n) for i,(t,n) in enumerate(greedy_cover(sets),1)]
@@ -442,17 +479,21 @@ def analyze(cases, manifest, rows, hypotheses=None):
 
 def write_csv(path, rows, columns):
     with path.open('w', newline='', encoding='utf-8') as f:
-        w = csv.DictWriter(f, fieldnames=columns, extrasaction='raise'); w.writeheader(); w.writerows(rows)
+        w = csv.DictWriter(f, fieldnames=columns, extrasaction='raise', lineterminator='\n')
+        w.writeheader()
+        w.writerows(rows)
 
 
 COLUMNS = {
- 'family_tool.csv':'view family method tool split split_value definition cases known positive unresolved failures not_run conditional_n effective_recall effective_ci_low effective_ci_high conditional_recall conditional_ci_low conditional_ci_high failure_rate lower upper',
- 'family_method.csv':'view family method split split_value definition cases known positive unresolved failures not_run conditional_n effective_recall effective_ci_low effective_ci_high conditional_recall conditional_ci_low conditional_ci_high failure_rate lower upper',
+ 'family_tool.csv':'view family method tool split split_value definition cases known positive detected_strict detected_loose detected_loose_additional in_scope_missed out_of_scope_by_design tool_failure unresolved failures not_run conditional_n effective_recall effective_ci_low effective_ci_high conditional_recall conditional_ci_low conditional_ci_high failure_rate lower upper',
+ 'family_method.csv':'view family method split split_value definition cases known positive detected_strict detected_loose detected_loose_additional in_scope_missed out_of_scope_by_design tool_failure unresolved failures not_run conditional_n effective_recall effective_ci_low effective_ci_high conditional_recall conditional_ci_low conditional_ci_high failure_rate lower upper',
  'failures.csv':'tool method raw_outcome failure_type count',
+ 'failure_taxonomy.csv':'tool method mode family failure_type run_cells',
  'paired_summary.csv':'tool pairs direct_strict direct_unknown direct_failure original_strict original_unknown original_failure',
  'paired.csv':'case_id tool method direct_outcome original_outcome direct_raw original_raw direct_failure original_failure',
  'patched.csv':'case_id tool mode outcome raw_outcome',
  'complementarity.csv':'tool_a tool_b both only_a only_b union',
+ 'detection_signatures.csv':'signature cases tools_count',
  'set_cover.csv':'step tool newly_covered',
  'gaps.csv':'case_id family status',
  'corpus.csv':'family confidence source cases',
@@ -475,7 +516,7 @@ def write_markdown(path, rows, columns):
             f.write('| ' + ' | '.join(cell(row.get(c,'')) for c in columns) + ' |\n')
 
 
-def write_figures(output, rows):
+def write_figures(output, rows, signatures):
     try:
         import matplotlib
         matplotlib.use('Agg')
@@ -483,15 +524,82 @@ def write_figures(output, rows):
     except ImportError:
         (output/'figures_unavailable.txt').write_text('Matplotlib is unavailable; CSV and Markdown tables contain the same estimates.\n', encoding='utf-8')
         return
-    selected = [r for r in rows if r['view']=='direct' and r['split']=='all' and r['definition']=='strict']
-    fig, ax = plt.subplots(figsize=(max(8, len(selected)*0.4), 5))
-    ax.bar(range(len(selected)), [r['effective_recall'] for r in selected])
-    ax.set_xticks(range(len(selected)), [r['family']+':'+r['tool'] for r in selected], rotation=90)
-    ax.set_ylabel('Effective strict recall (detected / all cases)')
-    ax.set_ylim(0, 1)
-    fig.tight_layout()
+    from matplotlib.colors import ListedColormap
+    from matplotlib.patches import Patch
+
+    selected = {(r['family'], r['tool']): r for r in rows
+                if r['view']=='direct' and r['split']=='all' and r['definition']=='strict'}
+    tool_names = ('circomspect', 'circom_civer', 'conscs', 'ecneproject', 'picus', 'zkfuzz')
+    tool_labels = ('Circomspect', 'CIVER', 'ConsCS', 'Ecne', 'Picus', 'zkFuzz')
+    families = tuple('ABCDEF')
+    values = []
+    for family in families:
+        value_row = []
+        for tool in tool_names:
+            record = selected.get((family, tool))
+            value_row.append(2 if record is None or not int(record['cases'])
+                             else 1 if int(record['detected_strict']) else 0)
+        values.append(value_row)
+    fig, ax = plt.subplots(figsize=(9, 5))
+    ax.imshow(values, cmap=ListedColormap(['#edf0f2', '#4f87b5', '#c4c7ca']),
+              vmin=-0.5, vmax=2.5, aspect='auto')
+    ax.set_xticks(range(len(tool_names)), tool_labels)
+    ax.set_yticks(range(len(families)), families)
+    ax.set_ylabel('Working family')
+    ax.set_title('Direct vulnerable inputs: confirmed strict attribution')
+    for y, family in enumerate(families):
+        for x, tool in enumerate(tool_names):
+            record = selected.get((family, tool))
+            label = 'no cases' if record is None or not int(record['cases']) else f"{record['detected_strict']}/{record['cases']}"
+            ax.text(x, y, label, ha='center', va='center',
+                    color='white' if values[y][x] == 1 else '#202020', fontsize=9)
+    ax.legend(handles=[Patch(color='#4f87b5', label='confirmed strict'),
+                       Patch(color='#edf0f2', label='zero confirmed'),
+                       Patch(color='#c4c7ca', label='no labeled cases')],
+              loc='upper center', bbox_to_anchor=(0.5, -0.07), ncol=3, frameon=False)
+    fig.text(0.5, 0.02, 'Zero confirmed may include unresolved reviews and tool failures; it is not proof of a missed bug.',
+             ha='center', fontsize=8)
+    fig.subplots_adjust(left=0.13, right=0.98, top=0.87, bottom=0.24)
     fig.savefig(output/'family_tool_strict.png', dpi=160)
-    fig.savefig(output/'family_tool_strict.pdf')
+    # Matplotlib otherwise embeds wall-clock CreationDate, breaking replay.
+    fig.savefig(output/'family_tool_strict.pdf', metadata={'CreationDate': None, 'ModDate': None})
+    plt.close(fig)
+
+    # UpSet-style count bars plus a six-tool membership matrix. Each case
+    # contributes to exactly one column, including the empty signature.
+    short_names = {'circomspect': 'Circomspect', 'circom_civer': 'CIVER',
+                   'conscs': 'ConsCS', 'ecneproject': 'Ecne',
+                   'picus': 'Picus', 'zkfuzz': 'zkFuzz'}
+    width = max(9, 1.6 * len(signatures) + 2)
+    fig, (bars, matrix) = plt.subplots(
+        2, 1, figsize=(width, 6), sharex=True,
+        gridspec_kw={'height_ratios': [2, 1.4], 'hspace': 0.06},
+    )
+    xs = list(range(len(signatures)))
+    bars.bar(xs, [int(row['cases']) for row in signatures], color='#356a9a')
+    bars.set_ylabel('Cases')
+    bars.set_title('Direct vulnerable inputs: strict attribution signatures')
+    for x, row in zip(xs, signatures):
+        bars.text(x, int(row['cases']), row['cases'], ha='center', va='bottom')
+        active = set() if row['signature'] == '(none)' else set(row['signature'].split('|'))
+        for y, tool in enumerate(tool_names):
+            matrix.scatter(x, y, s=48, color='#222222' if tool in active else '#d3d3d3')
+        selected_y = [y for y, tool in enumerate(tool_names) if tool in active]
+        if len(selected_y) > 1:
+            matrix.plot([x, x], [min(selected_y), max(selected_y)], color='#222222')
+    matrix.set_yticks(range(len(tool_names)), tool_names)
+    matrix.set_ylim(-0.5, len(tool_names) - 0.5)
+    matrix.invert_yaxis()
+    matrix.set_xticks(xs, ['no confirmed strict' if row['signature'] == '(none)'
+                           else '+'.join(short_names[tool] for tool in row['signature'].split('|'))
+                           for row in signatures], rotation=0)
+    matrix.set_xlabel('Confirmed strict-positive tool set')
+    matrix.spines[['top', 'right']].set_visible(False)
+    fig.text(0.5, 0.02, 'No confirmed strict includes unresolved and failed analyses; it does not prove a miss.',
+             ha='center', fontsize=8)
+    fig.subplots_adjust(left=0.25, bottom=0.21, right=0.98, top=0.90, hspace=0.08)
+    fig.savefig(output/'detection_signatures.png', dpi=160)
+    fig.savefig(output/'detection_signatures.pdf', metadata={'CreationDate': None, 'ModDate': None})
     plt.close(fig)
 
 
@@ -501,6 +609,7 @@ def main():
     p.add_argument('--runs', required=True, type=Path, help='final runs_final.csv')
     p.add_argument('--manifest', required=True, type=Path)
     p.add_argument('--output-dir', required=True, type=Path)
+    p.add_argument('--figure-dir', type=Path, help='PNG/PDF destination; defaults to --output-dir')
     p.add_argument('--sok-population', type=Path, default=Path(__file__).resolve().parents[1]/'data/sok_population.csv')
     p.add_argument('--scientific-endpoints', type=Path, default=Path(__file__).resolve().parents[1]/'results/scientific/endpoints.json')
     p.add_argument('--operability-endpoints', type=Path, default=Path(__file__).resolve().parents[1]/'results/operability/endpoints.json')
@@ -559,7 +668,9 @@ def main():
         columns = COLUMNS[name].split()
         write_csv(args.output_dir/name, data, columns)
         write_markdown(args.output_dir/Path(name).with_suffix('.md'), data, columns)
-    write_figures(args.output_dir, result['family_tool.csv'])
+    figure_dir = args.figure_dir or args.output_dir
+    figure_dir.mkdir(parents=True, exist_ok=True)
+    write_figures(figure_dir, result['family_tool.csv'], result['detection_signatures.csv'])
     print(f'Wrote {len(result)} tables to {args.output_dir}')
 
 if __name__ == '__main__': main()
