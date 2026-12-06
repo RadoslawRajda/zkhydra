@@ -41,8 +41,12 @@ def rel(path: Path) -> str:
     return str(path.relative_to(ROOT))
 
 
+def number(value: float, digits: int) -> str:
+    return f"{value:.{digits}f}".replace(".", ",")
+
+
 def pct(value: float | str, digits: int = 1) -> str:
-    return f"{100 * float(value):.{digits}f}%"
+    return f"{number(100 * float(value), digits)}%"
 
 
 def interval(low: float | str, high: float | str) -> str:
@@ -52,11 +56,11 @@ def interval(low: float | str, high: float | str) -> str:
 
 
 def pp_interval(low: float, high: float) -> str:
-    return f"{100 * low:.1f}–{100 * high:.1f} p.p."
+    return f"{number(100 * low, 1)}–{number(100 * high, 1)} p.p."
 
 
 def kappa_interval(low: float, high: float) -> str:
-    return f"{low:.3f}–{high:.3f}"
+    return f"{number(low, 3)}–{number(high, 3)}"
 
 
 def status(value: str) -> str:
@@ -95,6 +99,7 @@ def validate_inputs(root: Path, analysis_dir: Path, science_path: Path) -> dict:
     runs_path = root / "results/runs_final.csv"
     runs = read_csv(runs_path)
     patches = read_csv(root / "data/patched_map.csv")
+    sok_population = read_csv(root / "data/sok_population.csv")
     kappa = read_json(root / "review/kappa_summary.json")
     operations = read_json(root / "results/operability/endpoints.json")
     science = read_json(science_path)
@@ -126,7 +131,7 @@ def validate_inputs(root: Path, analysis_dir: Path, science_path: Path) -> dict:
     if len(prediction) != 8 or {row["id"].split("_", 1)[0] for row in prediction} != {f"P{i}" for i in range(1, 9)}:
         raise ValueError("Prediction endpoint table lacks frozen P1–P8 rows")
     return {
-        "cases": cases, "manifest": manifest, "runs": runs, "patches": patches,
+        "cases": cases, "manifest": manifest, "runs": runs, "patches": patches, "sok_population": sok_population,
         "kappa": kappa, "ops": operations, "science": science, "hypotheses": hypotheses,
         "independent": independent, "primary": primary, "resolution": read_csv(root / "review/disagreement_resolution.csv"),
         "analysis": analysis_dir, "prediction": prediction,
@@ -140,6 +145,8 @@ def verify_analysis(root: Path, analysis_dir: Path) -> None:
         out = Path(temporary)
         env = os.environ.copy()
         env["MPLCONFIGDIR"] = str(out / "matplotlib")
+        (out / "cache").mkdir()
+        env["XDG_CACHE_HOME"] = str(out / "cache")
         subprocess.run(
             [sys.executable, str(root / "scripts/analyze.py"),
              "--cases", str(root / "data/cases_meta.csv"),
@@ -203,7 +210,7 @@ def render(inputs: dict) -> str:
         for stratum, scope in (("all_cases", "wszystkie, także wspólne UNVERIFIED"),
                                ("mutually_classifiable", "obie oceny klasyfikowalne")):
             item = kappa[stratum][dimension]
-            kappa_table.append([label, scope, str(item["n"]), f"{item['kappa']:.3f}",
+            kappa_table.append([label, scope, str(item["n"]), number(item["kappa"], 3),
                                 kappa_interval(*item["bootstrap_percentile_95_ci"])])
     pr = row_index(inputs["primary"], ("case_id", "tool", "mode", "version"))
     resolution = row_index(inputs["resolution"], ("case_id", "tool", "mode", "version"))
@@ -221,7 +228,7 @@ def render(inputs: dict) -> str:
         "family_method", "family_tool", "failures", "paired_summary", "patched",
         "gaps", "corpus", "representativeness", "sok_extrapolation",
         "prediction_endpoints", "prediction_contradictions", "set_cover",
-        "failure_taxonomy", "detection_signatures",
+        "failure_taxonomy", "detection_signatures", "sok_gap_by_family",
     )}
     def analysis_rows(name: str) -> list[list[str]]:
         source = phase5[name]
@@ -317,6 +324,10 @@ def render(inputs: dict) -> str:
         raise ValueError("SoK scenario lacks explicit exploratory qualification")
     if int(strict_sok["crosswalk_mapped"]) + int(strict_sok["crosswalk_unverified"]) != int(strict_sok["population_count"]):
         raise ValueError("SoK crosswalk does not cover its reference population")
+    f_sok = next((r for r in phase5["sok_gap_by_family"] if r["definition"] == "strict"
+                  and r["confidence"] == "all" and r["family"] == "F"), None)
+    if f_sok is None or int(f_sok["sok_cases"]) != int(strict_sok["assumption_only_cases"]) or int(f_sok["benchmark_cases"]) != 0 or f_sok["missed_wilson_low"] or f_sok["missed_wilson_high"]:
+        raise ValueError("SoK F assumption-only stratum must have no empirical rate or Wilson interval")
     sok_scenario = (
         f"W scenariuszu eksploracyjnym dla wszystkich etykiet przedział przypisań niewykrytych wynosi "
         f"{interval(strict_sok['point_lower'], strict_sok['point_upper'])}; obwiednia niepewności Wilsona "
@@ -324,6 +335,8 @@ def render(inputs: dict) -> str:
         f"Jest to analiza założeń, **nie estymator częstości w populacji**. "
         f"Z {strict_sok['population_count']} ustaleń SoK mapowanie obejmuje {strict_sok['crosswalk_mapped']}, "
         f"a {strict_sok['crosswalk_unverified']} pozostaje bez przypisania. "
+        f"Wkład {strict_sok['assumption_only_cases']}/{strict_sok['population_count']} z warstwy backendowej F jest wyłącznie założeniem o zakresie skonfigurowanych narzędzi: "
+        "korpus nie ma przykładu F, zatem nie ma empirycznej stopy ani przedziału Wilsona dla F. "
         "Założenia: rozłączne mapowanie kategorii SoK, przeniesienie odsetków przypadków direct wewnątrz rodzin, "
         "brak skonfigurowanego proxy dla F zgodnie z zamrożoną macierzą oraz skrajne warianty dla kategorii bez przypisania. "
         "Obwiednia Wilsona nie obejmuje błędu doboru i nie jest wspólnym przedziałem ufności. "
@@ -334,6 +347,12 @@ def render(inputs: dict) -> str:
                        if r["population"].lower().startswith("sok") and r["category"].lower() == "circom"), None)
     if sok_circom is None:
         raise ValueError("SoK Circom reference stratum is missing")
+    sok_author_row = next((r for r in inputs["sok_population"]
+                           if r["dimension"] == "circuit_framework" and r["source_category"].lower() == "circom"), None)
+    sok_layer_row = next((r for r in inputs["sok_population"]
+                          if r["dimension"] == "layer" and r["layer"] == "Circuit"), None)
+    if not sok_author_row or not sok_layer_row or sok_author_row["count"] != sok_circom["count"] or sok_layer_row["count"] != sok_circom["denominator"]:
+        raise ValueError("SoK author dataset and printed layer count disagree with analysis")
     cover = ", ".join(f"{r['tool']} (+{r['newly_covered']})" for r in phase5["set_cover"]) or "brak potwierdzonego pokrycia"
     gaps = Counter(r["status"] for r in phase5["gaps"])
     chosen_cases = [
@@ -432,7 +451,7 @@ def render(inputs: dict) -> str:
         "",
         "### Rodziny × metody — direct",
         "",
-        "Każda komórka rodzina–metoda liczy przypadek raz, także gdy metoda ma kilka narzędzi. `n` jest mianownikiem efektywnym; recall warunkowy wyklucza awarie. "
+        "Każda komórka rodzina–metoda liczy przypadek raz, także gdy metoda ma kilka narzędzi. Dla unii metod wykrycie wystarcza w jednym narzędziu, natomiast awarię metody zapisuje się tylko wtedy, gdy zawiodły wszystkie jej narzędzia; zero awarii metody nie oznacza zera awarii wywołań. `n` jest mianownikiem operacyjnym; recall warunkowy wyklucza awarie metody. "
         "Wartości dla `UNVERIFIED`, źródła i pewności etykiety, original oraz wszystkie granice identyfikacyjne są w [pełnej tabeli](results/phase5/family_method.csv).",
         "",
         md_table(["Rodz.", "Metoda", "n", "Strict", "Loose", "Strict eff. [95% CI]", "Loose eff. [95% CI]", "Strict war. [95% CI]", "In-scope missed", "Poza zakresem", "Awarie", "Nierozstrz."], method_table).rstrip(),
@@ -504,9 +523,9 @@ def render(inputs: dict) -> str:
         "",
         "## Reprezentatywność i szacowanie luki",
         "",
-        f"Korpus zawiera {len(cases)} przykładów Circom, podczas gdy w referencji SoK obwodów Circom jest {sok_circom['count']} na {sok_circom['denominator']} obwodowych ustaleń. "
+        f"Korpus zawiera {len(cases)} przykładów Circom. W zbiorze danych udostępnionym przez autorów SoK Circom przypisano {sok_circom['count']} z {sok_circom['denominator']} ustaleń warstwy obwodu. "
         "Próba nie jest losowana z SoK; koncentracja na Circom i nadreprezentacja przypadków zkbugs ograniczają przenoszenie wyników. Daty ujawnienia są niekompletne, więc nie wyznaczono trendu czasowego. "
-        "[Tabela ram odniesienia](results/phase5/representativeness.csv), [SoK](https://www.usenix.org/system/files/usenixsecurity24-chaliasos.pdf).",
+        f"[Tabela ram odniesienia](results/phase5/representativeness.csv), [zbiór autorów]({sok_author_row['citation_url']}), [SoK, tabela warstw]({sok_layer_row['citation_url']}).",
         "",
         sok_scenario,
         "",

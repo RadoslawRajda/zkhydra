@@ -16,9 +16,9 @@ SPEC.loader.exec_module(report)
 
 class ReportTests(unittest.TestCase):
     def test_numeric_and_table_formatters(self):
-        self.assertEqual(report.pct("0.125"), "12.5%")
-        self.assertEqual(report.interval(0.1, 0.9), "10.0%–90.0%")
-        self.assertEqual(report.kappa_interval(0.541125, 0.947935), "0.541–0.948")
+        self.assertEqual(report.pct("0.125"), "12,5%")
+        self.assertEqual(report.interval(0.1, 0.9), "10,0%–90,0%")
+        self.assertEqual(report.kappa_interval(0.541125, 0.947935), "0,541–0,948")
         self.assertEqual(report.md_table(["a", "b"], [["x|y", "z"]]),
                          "| a | b |\n| --- | --- |\n| x\\|y | z |\n")
 
@@ -31,6 +31,7 @@ class ReportTests(unittest.TestCase):
             "review/independent_adjudication.csv", "review/adjudication_log.csv",
             "review/disagreement_resolution.csv",
             "hypotheses/hypotheses.yaml",
+            "data/sok_population.csv",
         )
         for name in paths:
             dest = root / name
