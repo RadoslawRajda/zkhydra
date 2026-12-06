@@ -70,10 +70,13 @@ class ReportTests(unittest.TestCase):
         self.assertIn("# Luka detekcji", content)
         self.assertIn(inputs["runs_hash"], content)
         self.assertIn("nie estymator częstości w populacji", content)
-        with tempfile.TemporaryDirectory() as temporary:
-            path = Path(temporary) / "REPORT.md"
-            path.write_text(content)
-            self.assertEqual(path.read_bytes(), report.render(inputs).encode())
+        self.assertEqual((ROOT / "REPORT.md").read_bytes(), content.encode())
+
+    def test_published_phase5_tables_are_current(self):
+        analysis = ROOT / "results/phase5"
+        if not (analysis / "sok_extrapolation.csv").is_file():
+            self.skipTest("Final Phase 5 tables are not merged yet")
+        report.verify_analysis(ROOT, analysis)
 
 
 if __name__ == "__main__":
