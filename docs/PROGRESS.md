@@ -9,7 +9,7 @@
 - **Faza 4 — ukończona:** 331 decyzji pierwotnych, zapieczętowana niezależna próba 83 wierszy i 11 rozstrzygniętych różnic. [Końcowy rejestr](../results/runs_final.csv) ma 1104 klucze, a obie oceny i uzasadnienia są zachowane. [Kontrola](independent_detection_review.md).
 - **Faza 5 — ukończona z ograniczeniami:** tabele rodzin/metod/narzędzi, przedziały Wilsona, awarie, porównania trybów, komplementarność, reprezentatywność i jawnie eksploracyjny scenariusz SoK są w [wynikach](../results/phase5). Wykresy są w [figures/phase5](../figures/phase5). Hipotezy P1–P3 i P8 pozostają nierozstrzygnięte, P4 bez testowalnego wejścia, P5–P7 potwierdzone w badanym zakresie. Nie ma zweryfikowanej kontroli poprawionej.
 - **Faza 6 — ukończona:** cztery źródłowo udokumentowane [studia przypadku](case_studies/SELECTION.md) z odniesieniem do surowych wyników.
-- **Faza 7 — weryfikacja końcowa:** polski raport i jego generator, angielski README oraz odtwarzanie `make all` są przygotowane. Trwa niezależna weryfikacja, po której należy sprawdzić czysty checkout, utworzyć tag `analysis-final` i podjąć próbę push bez zmiany gałęzi bazowych.
+- **Faza 7 — ukończona lokalnie:** polski raport i jego generator, angielski README oraz `make all` zostały niezależnie odtworzone z pełnej migawki na czystym checkoutcie `c5884452ea3b98a7caa3516f170e9ca9cfcac9dd` bez różnic śledzonych artefaktów. Przeszło 120 testów analizy, 60 testów projektu na Pythonie 3.12 (1 pominięty), bramka prerejestracji i kontrola 48 cytowań w studiach przypadku. [Weryfikacja](VERIFICATION.md). Po scaleniu dokumentu należy utworzyć tag `analysis-final` i podjąć próbę push bez zmiany gałęzi bazowych.
 
 ## Pochodzenie i decyzje
 
@@ -20,9 +20,8 @@
 
 ## Pozostałe ryzyka i następne kroki
 
-- Sprawdzić końcowy raport i tabelę po korekcie wiersza SoK F, uruchomić odtwarzanie na czystym checkout i niezależną kontrolę liczb oraz linków. Nie zmieniać zamrożonych hipotez ani surowej migawki.
+- Po scaleniu dokumentu weryfikacji utworzyć tag `analysis-final` na końcowym commicie integracyjnym i podjąć próbę push nowej gałęzi oraz tagu bez force i bez zmian bazowych.
 - Brak zweryfikowanych kontroli poprawionych, powtórzeń fuzzingu, pełnych wersji części binariów i centralnego ziarna pozostaje ograniczeniem badania; [otwarte pytania](../OPEN_QUESTIONS.md) opisują osobne eksperymenty.
-- Po raporcie weryfikatora utworzyć tag `analysis-final` i spróbować wypchnąć nową gałąź/tag bez force i bez zmian bazowych.
 
 ## Historia prac i kontroli
 
