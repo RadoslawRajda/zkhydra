@@ -196,3 +196,10 @@ The curator also retrieved the existing pinned source links for these cases. Twe
 - **Rationale** — The 141 classified export rows reconcile with the proceedings tables. The current public sheet also contains 31 unclassified rows. Table 3 and the export agree on circuit impacts, resolving which figures to use given the conflicting prose in §5.
 - **Results impact** — The reference supports matched descriptive comparisons once observation units, eligibility and categories have been harmonized. Working-family overlap and absent mappings prevent using these rows as six exhaustive family weights.
 - **Reversibility** — The CSV, provenance note, and verifier can be revised independently of study outputs. Record any new source snapshot and reconcile discrepancies with the cited tables before replacing counts.
+
+## 2026-12-06 — Phase 5 final metadata contract
+
+- **Decision** — Join the committed case metadata to the 46 benchmark IDs and check source assignments against the manifest at `hypotheses-frozen`. Use `label_confidence` for confidence strata. Preserve `UNVERIFIED` families in corpus counts. For patched controls, require explicit `patched_control_validated=yes` from independent review. D8 blank outcomes still require a review status and reason.
+- **Rationale** — Source or cohort drift changes denominators. The candidate fix flag establishes a reference for review. Control eligibility requires verification of the repair and behavior at the analyzed interface.
+- **Results impact** — The current metadata qualifies zero patched controls. Synthetic tests exercise the schema and validation. Empirical analysis awaits final adjudicated runs.
+- **Reversibility** — Revert the Phase 5 adapter independently of the case labels, frozen hypotheses and run evidence. Later control validation can be supplied through the optional field in a reviewed metadata input, with its supporting evidence recorded alongside the control decision.

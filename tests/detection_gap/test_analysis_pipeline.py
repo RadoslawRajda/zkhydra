@@ -1,19 +1,101 @@
+import csv
 import importlib.util
 import math
+import sys
+from collections import Counter
 from pathlib import Path
+
 import pytest
 
-spec = importlib.util.spec_from_file_location('analysis_pipeline', Path(__file__).parents[2] / 'scripts/analyze.py')
+ROOT = Path(__file__).resolve().parents[2]
+spec = importlib.util.spec_from_file_location('analysis_pipeline', ROOT / 'scripts/analyze.py')
 a = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(a)
 
 TOOLS = {'circomspect':'static', 'circom_civer':'symbolic', 'conscs':'symbolic', 'ecneproject':'symbolic', 'picus':'symbolic', 'zkfuzz':'fuzzing'}
 
 def fixture():
-    cases = [dict(case_id='c1', family='A;B', confidence='high', patched_control_validated='no')]
+    cases = [dict(case_id='c1', source='synthetic', family='A;B', label_confidence='high', patched_version_available='yes')]
     manifest = [dict(case_id='c1', source='synthetic')]
     runs = [dict(case_id='c1', tool=t, method=m, mode='direct', version='vulnerable', raw_outcome='reported', adjudicated_outcome='detected_strict', failure_type='none', input_scope='full_project', review_status='done', review_reason='') for t,m in TOOLS.items()]
     return cases, manifest, runs
+
+
+def synthetic_runs(manifest):
+    template = fixture()[2][0]
+    return [
+        dict(
+            template, case_id=case['case_id'], tool=tool, method=method,
+            input_scope=case['original_input_scope'], raw_outcome='no_report',
+            adjudicated_outcome='', review_status='pending', review_reason='synthetic review',
+        )
+        for case in manifest
+        for tool, method in TOOLS.items()
+    ]
+
+
+def test_committed_metadata_joins_without_assuming_labels_or_control_validation():
+    cases = a.read_csv(ROOT / 'data/cases_meta.csv', a.CASE_COLUMNS)
+    manifest = a.read_csv(ROOT / 'data/cases_manifest.csv', a.MANIFEST_COLUMNS)
+    a.validate_manifest_scope(manifest, manifest)
+    ci, _, rows = a.prepare(cases, synthetic_runs(manifest), manifest)
+
+    assert len(ci) == 46
+    assert set(ci) == {case['case_id'] for case in manifest}
+    assert Counter(case['source'] for case in ci.values()) == {'zkbugs': 30, 'manual': 16}
+    assert len(rows) == 46 * len(TOOLS)
+    candidates = [case for case in ci.values() if case['patched_version_available'] == 'yes']
+    assert candidates and all(not a.validated_patch(case) for case in candidates)
+    unresolved = [row for row in rows if row['_case']['family'] == 'UNVERIFIED']
+    assert unresolved and all(not row['_families'] for row in unresolved)
+    assert all(row['_case']['label_confidence'] == 'UNVERIFIED' for row in unresolved)
+
+    with pytest.raises(ValueError, match='exactly the same case IDs'):
+        a.prepare(cases[:-1], [], manifest)
+    wrong_source = 'manual' if cases[0]['source'] == 'zkbugs' else 'zkbugs'
+    with pytest.raises(ValueError, match='case source differs from manifest'):
+        a.prepare([dict(cases[0], source=wrong_source), *cases[1:]], [], manifest)
+    with pytest.raises(ValueError, match='46 benchmark case IDs'):
+        a.validate_manifest_scope(manifest[:-1], manifest)
+    with pytest.raises(ValueError, match='46 benchmark case IDs'):
+        a.validate_manifest_scope([dict(manifest[0], case_id='unlisted'), *manifest[1:]], manifest)
+
+
+def test_cli_accepts_metadata_header_and_preserves_unverified_cases(tmp_path, monkeypatch):
+    # Keep the committed header and benchmark IDs, with synthetic labels and outcomes.
+    with (ROOT / 'data/cases_meta.csv').open(newline='', encoding='utf-8') as f:
+        columns = csv.DictReader(f).fieldnames
+    manifest_path = ROOT / 'data/cases_manifest.csv'
+    manifest = a.read_csv(manifest_path, a.MANIFEST_COLUMNS)
+    cases = [
+        dict(
+            case_id=case['case_id'], source=case['source'], dsl=case['dsl'],
+            family='A', label_confidence='high', patched_version_available='yes',
+        )
+        for case in manifest
+    ]
+    cases[0].update(family='UNVERIFIED', label_confidence='UNVERIFIED', sok_category='synthetic category')
+    cases_path, runs_path = tmp_path / 'cases_meta.csv', tmp_path / 'runs_final.csv'
+    a.write_csv(cases_path, cases, columns)
+    a.write_csv(runs_path, synthetic_runs(manifest), a.RUN_COLUMNS)
+    output = tmp_path / 'analysis'
+    monkeypatch.setattr(a, 'write_figures', lambda *_: None)
+    monkeypatch.setattr(sys, 'argv', [
+        'analyze.py', '--cases', str(cases_path), '--runs', str(runs_path),
+        '--manifest', str(manifest_path), '--output-dir', str(output),
+    ])
+    a.main()
+
+    corpus = a.read_csv(output / 'corpus.csv', ('family', 'confidence', 'source', 'cases'))
+    assert sum(int(row['cases']) for row in corpus) == 46
+    assert dict(family='UNVERIFIED', confidence='UNVERIFIED', source=cases[0]['source'], cases='1') in corpus
+    for name in ('family_tool.csv', 'family_method.csv'):
+        rows = a.read_csv(output / name, ('family', 'split', 'split_value'))
+        assert {row['family'] for row in rows} == {'A'}
+        assert {row['split_value'] for row in rows if row['split'] == 'confidence'} == {'high'}
+        assert {row['split_value'] for row in rows if row['split'] == 'source'} == {'manual', 'zkbugs'}
+    assert not a.read_csv(output / 'patched.csv', ('case_id', 'tool'))
+
 
 def test_wilson():
     assert a.wilson(0,0) == (None,None)
@@ -58,10 +140,34 @@ def test_cover_and_patched_validation():
     assert a.greedy_cover({'b':{1,2},'a':{1,2},'c':{3}}) == [('a',2),('c',1)]
     cases, manifest, runs = fixture()
     patched = dict(runs[0], version='patched', adjudicated_outcome='false_alarm')
-    with pytest.raises(ValueError): a.prepare(cases, runs+[patched], manifest)
-    cases[0]['patched_control_validated']='yes'
+    for value in (None, '', 'no'):
+        if value is not None:
+            cases[0]['patched_control_validated'] = value
+        with pytest.raises(ValueError, match='false_alarm requires a validated patched control'):
+            a.prepare(cases, runs + [patched], manifest)
+        candidate = dict(patched, adjudicated_outcome='', review_reason='control unverified')
+        ci, _, rows = a.prepare(cases, runs + [candidate], manifest)
+        assert not a.analyze(ci, manifest, rows)['patched.csv']
+    cases[0]['patched_control_validated'] = 'yes'
     ci, _, rows = a.prepare(cases, runs+[patched], manifest)
     assert len(a.analyze(ci, manifest, rows)['patched.csv']) == 1
+
+
+@pytest.mark.parametrize('bad_outcome', ['unknown', 'TP_strict', 'candidate_loose'])
+def test_review_proposals_and_aliases_are_not_d8_outcomes(bad_outcome):
+    cases, manifest, runs = fixture()
+    runs[0]['adjudicated_outcome'] = bad_outcome
+    with pytest.raises(ValueError, match='invalid adjudicated_outcome'):
+        a.prepare(cases, runs, manifest)
+
+
+@pytest.mark.parametrize('column', ['review_status', 'review_reason'])
+def test_blank_adjudication_requires_review_fields(column):
+    cases, manifest, runs = fixture()
+    runs[0].update(adjudicated_outcome='', review_status='pending', review_reason='synthetic review')
+    runs[0][column] = ' '
+    with pytest.raises(ValueError, match='blank adjudication needs review status and reason'):
+        a.prepare(cases, runs, manifest)
 
 def test_effective_conditional_and_wilson_with_unresolved():
     cases, manifest, runs = fixture()

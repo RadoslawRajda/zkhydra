@@ -4,10 +4,10 @@
 
 - Phase 0: integration branch and audit environment bootstrapped; prior audit and normalization history imported. Case manifest has 46 records and no vulnerability labels.
 - Phase 1: normalized 1,104 keys with explicit completeness and not-run reasons, independent grid/provenance validation, and real-output parser tests. The selected original accounts for 258 recorded outputs, 12 shared-compile short-circuits and six unavailable inputs; the central baseline seed is unknown, while per-execution zkFuzz seeds are recovered where recorded.
-- Phase 2: blind setup prepared on `labels/blind-protocol-and-inputs`; rater dispatch, adjudication and validation pack pending. The case-ID-only template follows manifest order; both raters use `labels/rater_protocol.md` and identical evidence restrictions. Authored cases use permitted code and descriptions at public fork commit `2c632bd` and are flagged `authored_case`. Sparse checkout limits materialized files but does not isolate shared Git history, host paths or web access; stronger sandboxing is required for enforcement.
+- Phase 2: the blind rating and case-label adjudication are complete for the 46 cases. The optional human-validation pack is prepared. [Case-label adjudication and inter-rater agreement](label_adjudication.md)
 - Phase 3: reviewed hypotheses are frozen at the `hypotheses-frozen` tag on integration commit `6fb039c2ebc30a3bdb5421514c5604719c71067a`. The preregistration gate checks ancestry and frozen bytes.
-- Phase 4: detection criteria and proposal mechanics are merged; proposals require human review and do not supply adjudications. Final independent labels and adjudicated runs remain pending.
-- Phase 5: the analysis pipeline and synthetic tests are prepared; actual analysis awaits final case metadata and adjudicated runs. No class aggregates have been computed for this pipeline. Phases 6–7 remain pending.
+- Phase 4: detection criteria and proposal mechanics are merged. Final case metadata is committed. Run adjudication remains pending.
+- Phase 5: the pipeline accepts the committed case metadata and the 46-case source split, keeps unverified labels in the corpus accounting, and uses explicit patched-control validation. Tests exercise the committed schema with synthetic run outcomes and generate pipeline tables only with synthetic labels and outcomes. Actual analysis awaits `results/runs_final.csv`. Phases 6–7 remain pending.
 
 ## References and decisions
 
@@ -21,7 +21,7 @@
 
 - Preserve the `hypotheses-frozen` tag and preregistration gate; see `scripts/PREREGISTRATION.md` for reserved output paths and enforcement limits.
 - Verify raw checksums and normalization provenance; preserve run failures as data. The legacy interruption cause is unknown because its logs are absent, while the newer complete run removes the need to rerun missing legacy units.
-- Complete independent labels, adjudication, tool-property evidence, analysis, report and verification. Existing labels and their independence must not be overstated.
+- Complete run adjudication, analysis, reporting and verification.
 - No push has been attempted. Keep the primary dirty worktree, corpus and base branches unchanged.
 
 ## Preregistration gate verification

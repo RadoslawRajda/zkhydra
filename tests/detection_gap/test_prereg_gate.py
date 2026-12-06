@@ -143,14 +143,29 @@ class PreregistrationGateTests(unittest.TestCase):
         self.gate(False, 'must be a regular file')
 
     def test_all_recipe_has_no_prerequisites_and_runs_gate_first(self):
-        # Do not execute make all or its downstream commands, even in a fixture.
         text = (ROOT / 'Makefile').read_text()
         lines = text.splitlines()
         start = next(i for i, line in enumerate(lines) if line.startswith('all:'))
         self.assertEqual(lines[start].split('#', 1)[0].strip(), 'all:')
         self.assertEqual(lines[start + 1], '\t@sh scripts/check_prereg.sh')
-        self.assertEqual(lines[start + 2], '\t@$(MAKE) format lint')
         self.assertIn('all', lines[0].split())
+
+    def test_all_stops_before_analysis_when_final_runs_are_missing(self):
+        self.freeze()
+        self.write('Makefile', (ROOT / 'Makefile').read_text())
+        self.write('scripts/check_prereg.sh', GATE.read_text())
+        self.write('data/cases_meta.csv', 'fixture only\n')
+        # Both downstream entry points would succeed if inadvertently invoked.
+        sentinel = "from pathlib import Path\nPath('entered-analysis').touch()\n"
+        self.write('scripts/detection_gap/validate_runs.py', sentinel)
+        self.write('scripts/analyze.py', sentinel)
+        result = subprocess.run(
+            ['make', 'all'], cwd=self.repo, capture_output=True, text=True,
+        )
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn('frozen hypotheses verified', result.stdout)
+        self.assertIn('Missing final adjudicated runs: results/runs_final.csv', result.stderr)
+        self.assertFalse((self.repo / 'entered-analysis').exists())
 
 
 if __name__ == '__main__':
