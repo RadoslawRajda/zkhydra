@@ -80,6 +80,14 @@ The entries below record the current analysis choices; historical evidence and u
 - **Results impact:** Candidate availability is not control validity, and `not_run` is not a tool finding. Patch validity remains unresolved.
 - **Reversibility:** Add separately documented validated controls and their runs after review and testing, preserving the original records.
 
+## Telepathy patched-control feasibility
+
+- **Decision:** Keep the two locally cached Telepathy cases as `not_run` for patched controls. The source comparison and exact paths are in `reports/detection-gap/telepathy-patched-control-feasibility.md`.
+- **Alternatives:** Run the existing direct wrappers against the reported fix, or compare the full original revisions without adapting their interfaces.
+- **Rationale:** The reported fix renames or rejects the direct template instances; the project entrypoint changes its input interface and other circuit code. Neither option is an equivalent paired input without a reviewed harness design.
+- **Results impact:** No patched-tool output or false-alarm judgment is inferred for these cases. A candidate fix reference remains distinct from a validated control.
+- **Reversibility:** Build a separately versioned matched harness, validate its behavior and compilation, then add a new raw run without replacing the existing `not_run` observations.
+
 ## Blind-labeling restart
 
 - **Decision:** Discard the first blind-rater attempt before any labels were written and use a fresh rater on a separate branch without zkbugs configuration files or analyzer results.
@@ -87,3 +95,11 @@ The entries below record the current analysis choices; historical evidence and u
 - **Rationale:** Those fields could influence judgments even though the rater reported no inspection of tool findings or aggregates. A new context and source-only input rule protect the independence of the agent labels. The abandoned worktree has no label changes and remains available as an audit trace.
 - **Results impact:** The discarded attempt contributes no labels. The clean rater may have less metadata and must mark unsupported claims `UNVERIFIED`; neither rater is a substitute for the user's independent labels.
 - **Reversibility:** Retain the discarded attempt's disclosure and the clean rater's commit history; any later protocol change requires an explicit deviation record, not silent reuse of the first attempt.
+
+## Clean blind-rater source disclosure
+
+- **Decision:** Retain the clean rater's labels from `research/detection-gap-blind-labels-clean` while recording its incidental exposure to a project contract-test count in a manifest-linked remediation document.
+- **Alternatives:** Discard and restart again, or omit the incidental source detail from the audit trail.
+- **Rationale:** A project contract-test count is not a zkHydra analyzer result, evaluator label, or class aggregate. The clean rater reports that it did not inspect any of those prohibited materials. The source document was relevant primary case evidence.
+- **Results impact:** This caveat remains visible for interpreting the independence claim; the user's own labels must still be produced independently before comparison.
+- **Reversibility:** Re-run a fresh blinded rater if later evidence shows that the source document contained benchmark outcomes or that the labeler consulted prohibited results.
