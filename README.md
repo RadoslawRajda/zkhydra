@@ -520,6 +520,63 @@ docker build -t zkhydra:latest .
 docker compose -f docker-compose.yml -f docker-compose.local.yml build zkhydra
 ```
 
+## Reproducing Phase 1 from an external raw snapshot
+
+Python 3.11+ is sufficient for normalization; no Docker, analyzer execution, or
+network access is needed. Git does not contain the raw run bytes. Obtain the
+selected run snapshot from its custodian and keep it at a persistent external
+path, preferably read-only. A clean checkout alone cannot regenerate Phase 1.
+
+```bash
+# Accepts either a snapshot containing output/ or the output/ directory itself.
+export RAW_SOURCE=/absolute/path/to/snapshot
+python3 scripts/detection_gap/hydrate_raw.py --source "$RAW_SOURCE"
+python3 scripts/detection_gap/parse_runs.py
+python3 scripts/detection_gap/validate_runs.py
+python3 -m pytest -q tests/detection_gap/test_parse_runs.py tests/detection_gap/test_hydrate_raw.py
+```
+
+Hydration verifies every selected file's size and SHA-256 against the committed
+[`raw_inputs.json`](scripts/detection_gap/raw_inputs.json), then creates only
+symlinks under ignored `data/raw/output/`, the layout expected by the parser and
+the analysis build. The source must remain available at the same path. The script
+never writes, copies, changes permissions on, or replaces source files. It refuses
+an existing `data/raw` destination and fails on missing or changed inputs. For an
+already populated checkout, check its source without creating links:
+
+```bash
+python3 scripts/detection_gap/hydrate_raw.py --source /absolute/path/to/snapshot --check-only
+```
+
+If source `SHA256SUMS` is present, all selected entries must also agree with it.
+Unselected entries are not read or hashed; this is a subset verification, not a
+full snapshot audit. Without that file, the committed per-file hashes still apply.
+The original inventory has SHA-256
+`f44b87ab72774f3233b0dd9f27375196208c6a141fee87ec85760afb23877f16`.
+A linked original `data/raw/SHA256SUMS` describes the full external snapshot;
+running its full check in the subset checkout would report unselected files as
+missing.
+
+The exact selection is 1,559 files totaling 2,743,506,941 bytes (about 2.56 GiB):
+
+| Role / file | Files | Bytes |
+|---|---:|---:|
+| Parser input: `summary.json` | 2 | 365,453 |
+| Parser input: `target.json` | 91 | 329,205 |
+| Parser input: `tool_output.json` | 534 | 1,843,268,426 |
+| Parser input: `results.json` | 338 | 225,932 |
+| Parser input: ConsCS `parsed.json` | 56 | 17,615 |
+| Evidence reference: `raw.txt` | 534 | 899,297,926 |
+| Evidence reference: shared `compile.log` | 4 | 2,384 |
+
+The parser reads 1,021 JSON files (1,844,206,631 bytes). It checks the existence of
+538 evidence files (899,300,310 bytes) and records their paths; hydration includes
+and verifies these bytes so those references remain usable. No scratch circuit,
+R1CS, witness, generated source, configuration snapshot, prior audit, or report
+PDF is needed to normalize these selected runs. Each selected file's exact size,
+checksum, and role is recorded in the committed inventory. The external bytes
+remain required even though hydration itself allocates only small symlinks.
+
 ## Development
 
 ### Code Quality
