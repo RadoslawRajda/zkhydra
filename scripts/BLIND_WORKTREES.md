@@ -21,3 +21,24 @@ python3 scripts/blind_worktree.py verify --role hypothesis --worktree /private/t
 Review the manifest and allowed input contents for result leakage before dispatch: filename checks cannot detect a result embedded in an otherwise allowed document. If creation fails after Git creates a worktree, inspect and remove that incomplete worktree explicitly; no cleanup is automatic.
 
 **Boundary:** this checks materialized files, not OS-level access. Git's shared object database, refs, repository history and other host paths remain accessible through the worktree and filesystem. It does not prevent an agent from reading them or changing its checkout. Strong access control requires a separate sandbox restricting filesystem and Git access to sanitized inputs; do not describe sparse checkout alone as such a sandbox. Authored cases needing code and descriptions require separately sanitized inputs and an explicit protocol amendment; the rater worktrees above intentionally include only the prescribed five inputs.
+
+If the existing template contains other fields, replace it on the integration branch with the following **before** creating rater worktrees. It reads only `case_id`, validates 46 unique nonempty values, and overwrites the template with one column; review and commit this change on the appropriate integration branch:
+
+```sh
+python3 - <<'PY'
+import csv
+from pathlib import Path
+path = Path('labels/human_labels.template.csv')
+with path.open(newline='', encoding='utf-8-sig') as source:
+    rows = list(csv.DictReader(source))
+ids = [row.get('case_id', '').strip() for row in rows]
+if len(ids) != 46 or not all(ids) or len(set(ids)) != 46:
+    raise SystemExit('Expected 46 unique nonempty case_id values')
+with path.open('w', newline='', encoding='utf-8') as target:
+    writer = csv.writer(target, lineterminator='\n')
+    writer.writerow(['case_id'])
+    writer.writerows([[value] for value in ids])
+PY
+```
+
+Git's sparse-checkout initialization enables `extensions.worktreeConfig`, and the script verifies that setting and explicitly sets `core.sparseCheckout` in the new worktree's configuration. Review tool README files as part of the hypothesis manifest; repository-root and case/corpus/zkbugs README paths are rejected. The manifest review remains necessary to exclude case-specific metadata and embedded results regardless of filenames.

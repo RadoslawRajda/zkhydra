@@ -12,7 +12,7 @@ import re
 import subprocess
 import sys
 
-DENY = re.compile(r'(^|/)(results?|output|outputs|audit|experiments|data/raw)(/|$)|(^|/)(runs[^/]*\.csv|tool_output\.json|[^/]*summary[^/]*|zkbugs_config\.json|readme[^/]*)$', re.I)
+DENY = re.compile(r'(^|/)(results?|output|outputs|audit|experiments|data/raw)(/|$)|(^|/)(runs[^/]*\.csv|tool_output\.json|[^/]*summary[^/]*|zkbugs_config\.json)$', re.I)
 RATER_INPUTS = ['labels/human_labels.template.csv', 'taxonomy/sok_taxonomy.yaml',
                 'taxonomy/families.yaml', 'taxonomy/extensions.yaml']
 
@@ -26,11 +26,16 @@ def git(*args, cwd=None, input=None):
                           check=True, stdout=subprocess.PIPE).stdout
 
 
-def validate_path(path):
+def validate_path(path, role):
     p = PurePosixPath(path)
     if (not path or path != str(p) or p.is_absolute() or '..' in p.parts or
             any(c.isspace() or c in '*?[]\\' for c in path) or path.startswith('#') or DENY.search(path)):
         die('invalid or forbidden path: ' + repr(path))
+    if re.match(r'readme', p.name, re.I):
+        if role != 'hypothesis' or len(p.parts) < 2 or any(
+                part.lower() in ('corpus', 'corpora', 'cases', 'case', 'zkbugs')
+                for part in p.parts[:-1]):
+            die('README not allowed for this role or location: ' + path)
     return path
 
 
@@ -47,12 +52,12 @@ def manifest(args):
         output = None
         if not paths:
             die('empty hypothesis manifest')
-    paths = [validate_path(p) for p in paths]
+    paths = [validate_path(p, args.role) for p in paths]
     if len(set(paths)) != len(paths):
         die('duplicate paths in manifest')
     if args.role == 'hypothesis' and any(p.startswith(('labels/', 'results/', 'data/')) for p in paths):
         die('hypothesis manifest may not contain labels, data, or results')
-    extra = [validate_path(x) for x in args.output]
+    extra = [validate_path(x, args.role) for x in args.output]
     if args.role != 'hypothesis' and extra:
         die('--output is for hypothesis worktrees only')
     if any(x.startswith(('labels/', 'data/')) for x in extra):
@@ -64,6 +69,8 @@ def manifest(args):
 
 
 def verify(root, paths, outputs, role):
+    if git('config', '--bool', 'extensions.worktreeConfig', cwd=root).strip() != 'true' or git('config', '--worktree', '--bool', 'core.sparseCheckout', cwd=root).strip() != 'true':
+        die('per-worktree sparse configuration is not enabled')
     allowed = set(paths + outputs)
     actual = set()
     for directory, dirs, files in os.walk(root, followlinks=False):
@@ -121,7 +128,13 @@ def main():
                 die('input is not a regular Git blob: ' + path)
         git('worktree', 'add', '--no-checkout', '-b', a.branch, str(root), a.base)
         try:
+            # Git init enables extensions.worktreeConfig and migrates sparse settings.
             git('sparse-checkout', 'init', '--no-cone', cwd=root)
+            if git('config', '--bool', 'extensions.worktreeConfig', cwd=root).strip() != 'true':
+                die('per-worktree configuration was not enabled')
+            git('config', '--worktree', 'core.sparseCheckout', 'true', cwd=root)
+            if git('config', '--worktree', '--bool', 'core.sparseCheckout', cwd=root).strip() != 'true':
+                die('per-worktree sparse checkout is not enabled')
             patterns = ''.join('/' + x + '\n' for x in paths + outputs)
             git('sparse-checkout', 'set', '--no-cone', '--stdin', cwd=root, input=patterns)
             git('checkout', cwd=root)
