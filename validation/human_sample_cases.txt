@@ -1,0 +1,15 @@
+matterlabs_emailauth_fails_with_overlapping_invitation_code_regex
+veridise_nullifier_verification_can_be_disabled
+Coda-LessThanPower-output-binding
+matterlabs_underconstrained_fpmul_circuit
+veridise_babyjubjub_suborder_constraints_not_applied_correctly
+oxor-M-01-deposit-threshold-mismatch
+note-owner-nullifier-binding
+hexens-ETRP-16-missing-curve-validation
+oxor-C-01-isnum2bits-witness-malleability
+assert-only-address-equality
+veridise_kyt_signature_verification_fails_nonzero_hash
+least-authority-issue-d-quadratic-residue-zero
+koukyosyumei_clamp_comparator_overflow
+koukyosyumei_subtract_unconstrained_multiplier
+issue-7-association-comparator-range
