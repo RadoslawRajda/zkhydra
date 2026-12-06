@@ -27,6 +27,16 @@ class RunTests(unittest.TestCase):
                     target = parser.load(directory/'target.json')
                     self.assertEqual(parser.parse_tool(tool, target, directory/tool)[0], expected)
 
+    def test_real_conscs_no_verdict(self):
+        for mode in ('direct', 'original'):
+            with self.subTest(mode=mode):
+                directory = RAW/parser.RUNS[mode]/'koukyosyumei_clamp_comparator_overflow'/mode
+                target = parser.load(directory/'target.json')
+                outcome, failure, count, _, note = parser.parse_tool('conscs', target, directory/'conscs')
+                self.assertEqual((outcome, failure, count), ('tool_failure', 'other', ''))
+                self.assertIn('NOT SURE', note)
+                self.assertTrue((directory/'conscs'/'raw.txt').is_file())
+
     def test_matrix_and_special_cases(self):
         manifest = ROOT/'corpora/circom-security/manifest.toml'
         rows = parser.generate(manifest, RAW)

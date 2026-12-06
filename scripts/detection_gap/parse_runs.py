@@ -51,6 +51,15 @@ def parse_tool(tool, target, tool_dir):
         findings = result['findings']
         if len(findings) != row['findings_count'] or bool(findings) != (outcome != 'completed_without_findings'):
             raise ValueError(f'Inconsistent findings: {result_path}')
+        if tool == 'conscs':
+            parsed_path = tool_dir / 'parsed.json'
+            if not parsed_path.exists():
+                raise ValueError(f'Missing ConsCS verdicts: {parsed_path}')
+            verdicts = load(parsed_path)['findings']
+            if any('NOT SURE' in verdict['type'].upper() for verdict in verdicts):
+                if not findings:
+                    return 'tool_failure', 'other', '', runtime, outcome + '; ConsCS NOT SURE: no verdict'
+                outcome += '; ConsCS also reported NOT SURE'
         return ('reported' if findings else 'no_report', 'none', len(findings), runtime, outcome)
     if outcome == 'timeout':
         failure = 'timeout'
