@@ -26,3 +26,7 @@
 
 - Focused tests use temporary synthetic Git repositories only, covering clean pretag states, reserved artifacts (including ignored/index-only paths), tag ancestry, lightweight/annotated tags, and changed/missing hypotheses in working tree, index and HEAD.
 - The gate reads artifact names, not artifact contents. No class aggregates were computed or opened; downstream analysis and `make all` were not run while implementing the gate.
+
+## 2026-12-06 — Optional blind validation pack
+
+Prepared an optional, nonblocking independent human-review pack: 15 unique IDs (eight manifest manual cases and seven zkbugs cases), fixed seed 20261206, reproducible sampling script, and English instructions preserving blind source access. No labels or outcomes were read or produced; no class aggregates were computed. The reviewer may complete this after the main study. Verification checks the committed selection against the seeded design and source split; this records pack preparation only, not completion of human validation.
