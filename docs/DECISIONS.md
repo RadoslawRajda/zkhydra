@@ -180,3 +180,19 @@ Reversibility: the validation directory and this decision/progress entry can be 
 Decision: retain `not_run` for the two assessed Privacy Pools patched candidates and select zero validated controls. The English [feasibility report](../reports/detection-gap/patched-control-pilot-feasibility.md) records local immutable revisions, source comparison, dependency checks and case-specific blockers; the earlier Telepathy `not_run` decisions remain. The direct wrappers name a removed template, and although the original entrypoint retains its interface, the fix changes the comparator's range and zero behavior. Equivalent interpretation and expected behavior have not been demonstrated.
 
 Alternatives: rename the direct template, run the full original without a domain and witness check, or treat a reported remediation as a control. Each would leave comparability or the intended behavior unverified. No analyzer, compiler or witness tool ran; no false-alarm judgment, patched run row, or aggregate follows. This bounded result does not rule out a future control. A later study can validate paired witnesses, boundary behavior and runtime with recorded provenance before running relevant tools, without changing baseline evidence.
+
+## Primary report recovery for the blind source index
+
+A non-blind curator retrieved all 28 distinct manifest URLs for the 35 cases that lacked a direct report. The curator followed corpus pointers only to identify original publications. The rater-facing index now includes 18 additional case citations with a finding, section or physical PDF page. The 11 previous report citations remain in place. Seventeen cases still lack an eligible report. Screening records, including withheld URLs, stay in the non-blind log.
+
+For PDFs the curator screened the full extracted text, embedded images and link annotations, or established byte identity to an already screened PDF. For static articles and pinned project audit documents the curator screened the complete returned text. Full GitHub issue timelines can add later study links to otherwise suitable original reports. The log records these exposures and retains the SignFp and Ekubo quarantines. Content hashes describe the observed versions of mutable publications. Automated extraction and OCR can miss text.
+
+The curator also retrieved the existing pinned source links for these cases. Twenty-three case rows point to files that instantiate an included template and contain no template definition. The index identifies those wrappers. A wrapper alone cannot establish what the included implementation enforces. No rater label was created or revised during this review.
+
+## 2026-12-06 — SoK reference population
+
+- **Decision** — Use the USENIX proceedings tables for the 141-case layer, class, root-cause, and impact counts. Derive circuit framework counts from the authors’ export by selecting its classified Circuit rows. Retain the literal framework labels and one blank. Record direct working-taxonomy links at the category level.
+- **Alternatives** — Use only the proceedings prose, include all 172 export rows, or force every SoK category into one of the six working families.
+- **Rationale** — The 141 classified export rows reconcile with the proceedings tables. The current public sheet also contains 31 unclassified rows. Table 3 and the export agree on circuit impacts, resolving which figures to use given the conflicting prose in §5.
+- **Results impact** — The reference supports matched descriptive comparisons once observation units, eligibility and categories have been harmonized. Working-family overlap and absent mappings prevent using these rows as six exhaustive family weights.
+- **Reversibility** — The CSV, provenance note, and verifier can be revised independently of study outputs. Record any new source snapshot and reconcile discrepancies with the cited tables before replacing counts.
