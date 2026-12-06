@@ -196,3 +196,18 @@ The curator also retrieved the existing pinned source links for these cases. Twe
 - **Rationale** — The 141 classified export rows reconcile with the proceedings tables. The current public sheet also contains 31 unclassified rows. Table 3 and the export agree on circuit impacts, resolving which figures to use given the conflicting prose in §5.
 - **Results impact** — The reference supports matched descriptive comparisons once observation units, eligibility and categories have been harmonized. Working-family overlap and absent mappings prevent using these rows as six exhaustive family weights.
 - **Reversibility** — The CSV, provenance note, and verifier can be revised independently of study outputs. Record any new source snapshot and reconcile discrepancies with the cited tables before replacing counts.
+
+## 2026-12-06 — Primary detection adjudication
+
+One primary reviewer applied the [frozen criteria](04_detection_criteria.md) to all 331 vulnerable-input reports and nominal completed negatives. The [adjudication log](../review/adjudication_log.csv) is the decision record. Each row cites an authenticated native transcript and line, a run target, and a case metadata row that identifies the independently documented obligation or its evidentiary gap. The source inventory, staged files, entrypoint, field and main parameterization were checked. Compiled output counts refer to the R1CS main interface. CIVER checks components, and Circomspect checks source. The R1CS output count alone establishes neither tool's coverage.
+
+The [final ledger](../results/runs_final.csv) preserves execution outcomes, findings counts, failure types, input scope, provenance, and notes. A resolved semantic negative carries threshold flags 0/0. Strict detections carry 1/1 and loose-only detections 0/1. Blank flags indicate an unresolved or mechanically classified run. All 552 patched slots remain unattempted. The number of attempted, independently validated patched controls is zero.
+
+The four nominal ConsCS negatives below have an empty result on line 2, the time sentinel 99999999 on line 3, and no counterexample on line 4. Each decision remains blank with review status `unresolved`. The native text does not establish a solver verdict or a measured runtime of that duration. The normalized input retains its original values.
+
+- [Base64 decoded length, direct](../data/raw/output/circom-security-direct-20261206T013713Z/koukyosyumei_unconstrained_base64_decoded_len/direct/conscs/raw.txt)
+- [Base64 decoded length, original](../data/raw/output/circom-security-original-20261206T013713Z/koukyosyumei_unconstrained_base64_decoded_len/original/conscs/raw.txt)
+- [Overlapping invitation-code regex, direct](../data/raw/output/circom-security-direct-20261206T013713Z/matterlabs_emailauth_fails_with_overlapping_invitation_code_regex/direct/conscs/raw.txt)
+- [From-header anchoring, direct](../data/raw/output/circom-security-direct-20261206T013713Z/matterlabs_fromaddrregex_allows_email_address_spoofing/direct/conscs/raw.txt)
+
+A localized Ecne proof failure received at most a loose match, supported by independent evidence of ambiguity at the same relation. An isolated output pair did not establish attribution of an enclosing project's uniqueness proof failure. Native reports for the 17 cases with unverified historical mechanisms retain their run evidence and unresolved semantic decisions. An empty linter report on a wrapper left the decision unresolved when a relevant rule existed but there was insufficient evidence that the linter assessed the imported focal construct. The five bounded-search misses record the result of the configured search. Independent rejudgment is a separate step.
