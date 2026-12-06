@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import argparse
 import csv
+import io
 import itertools
 import math
 from collections import Counter, defaultdict
@@ -11,8 +12,15 @@ from pathlib import Path
 import subprocess
 
 UNKNOWN = {'', 'unknown', 'unverified', 'unclear'}
+FAMILIES = set('ABCDEF')
 OUTCOMES = {'detected_strict', 'detected_loose', 'out_of_scope_by_design', 'in_scope_missed', 'false_alarm', 'tool_failure', 'not_run', ''}
 FAILURES = {'compile_error', 'timeout', 'unsupported_feature', 'crash', 'oom', 'other', 'none'}
+CASE_COLUMNS = ('case_id', 'source', 'family', 'label_confidence', 'patched_version_available')
+MANIFEST_COLUMNS = ('case_id', 'source', 'dsl')
+RUN_COLUMNS = (
+    'case_id', 'tool', 'method', 'mode', 'version', 'raw_outcome',
+    'adjudicated_outcome', 'failure_type', 'input_scope', 'review_status', 'review_reason',
+)
 
 
 def wilson(k, n, z=1.959963984540054):
@@ -38,18 +46,50 @@ def read_csv(path, required):
         return [dict(row) for row in reader]
 
 
+def index_cases(rows, name):
+    result = {}
+    for row in rows:
+        key = row['case_id'].strip()
+        if not key or key in result:
+            raise ValueError(f'{name}: empty or duplicate case_id {key!r}')
+        result[key] = row
+    return result
+
+
+def validate_manifest_scope(manifest, canonical_manifest):
+    sources = {case_id: row['source'] for case_id, row in index_cases(manifest, 'manifest').items()}
+    canonical_sources = {
+        case_id: row['source']
+        for case_id, row in index_cases(canonical_manifest, 'benchmark manifest').items()
+    }
+    if Counter(canonical_sources.values()) != {'zkbugs': 30, 'manual': 16}:
+        raise ValueError('benchmark manifest must contain 30 zkbugs and 16 manual cases')
+    if sources != canonical_sources:
+        raise ValueError('manifest must preserve the 46 benchmark case IDs and their source assignments')
+
+
+def validated_patch(case):
+    return case.get('patched_control_validated', '').strip().lower() == 'yes'
+
+
 def prepare(cases, runs, manifest):
-    def index(rows, name):
-        result = {}
-        for row in rows:
-            key = row['case_id'].strip()
-            if not key or key in result:
-                raise ValueError(f'{name}: empty or duplicate case_id {key!r}')
-            result[key] = row
-        return result
-    ci, mi = index(cases, 'cases'), index(manifest, 'manifest')
+    ci, mi = index_cases(cases, 'cases'), index_cases(manifest, 'manifest')
     if set(ci) != set(mi):
         raise ValueError('final cases and manifest must contain exactly the same case IDs')
+    case_families = {}
+    for case_id, case in ci.items():
+        if case['source'] != mi[case_id]['source']:
+            raise ValueError(f'{case_id}: case source differs from manifest')
+        if case['patched_version_available'].strip().lower() not in {'yes', 'no'}:
+            raise ValueError(f'{case_id}: invalid patched_version_available')
+        if case.get('patched_control_validated', '').strip().lower() not in {'', 'yes', 'no'}:
+            raise ValueError(f'{case_id}: invalid patched_control_validated')
+        families = {value.strip() for value in case['family'].split(';') if value.strip()}
+        if len(families) == 1 and next(iter(families)).lower() in UNKNOWN:
+            families.clear()
+        if not families <= FAMILIES:
+            raise ValueError(f'{case_id}: invalid family')
+        case_families[case_id] = families
     seen, joined = set(), []
     for r in runs:
         key = tuple(r[k].strip() for k in ('case_id', 'tool', 'mode', 'version'))
@@ -70,7 +110,7 @@ def prepare(cases, runs, manifest):
             raise ValueError(f'{key}: inconsistent failure/not_run adjudication')
         if r['adjudicated_outcome'] in {'tool_failure', 'not_run'} and r['adjudicated_outcome'] != r['raw_outcome']:
             raise ValueError(f'{key}: inconsistent execution outcome')
-        if r['adjudicated_outcome'] == 'false_alarm' and (r['version'] != 'patched' or ci[key[0]].get('patched_control_validated', '').lower() != 'yes'):
+        if r['adjudicated_outcome'] == 'false_alarm' and (r['version'] != 'patched' or not validated_patch(ci[key[0]])):
             raise ValueError(f'{key}: false_alarm requires a validated patched control')
         if r['adjudicated_outcome'] in {'detected_strict', 'detected_loose', 'false_alarm'} and r['raw_outcome'] != 'reported':
             raise ValueError(f'{key}: positive adjudication requires a native report')
@@ -78,10 +118,7 @@ def prepare(cases, runs, manifest):
             raise ValueError(f'{key}: failure type on non-failure')
         if r['raw_outcome'] == 'tool_failure' and r['failure_type'] == 'none':
             raise ValueError(f'{key}: failure missing failure type')
-        families = {x.strip() for x in ci[key[0]]['family'].split(';') if x.strip()}
-        if families and not families <= set('ABCDEF') and not (len(families) == 1 and next(iter(families)).lower() in UNKNOWN):
-            raise ValueError(f'{key[0]}: invalid family')
-        joined.append({**r, '_case': ci[key[0]], '_manifest': mi[key[0]], '_families': families & set('ABCDEF')})
+        joined.append({**r, '_case': ci[key[0]], '_manifest': mi[key[0]], '_families': case_families[key[0]]})
     expected = {'circomspect':'static', 'circom_civer':'symbolic', 'conscs':'symbolic', 'ecneproject':'symbolic', 'picus':'symbolic', 'zkfuzz':'fuzzing'}
     direct = {(r['case_id'], r['tool']): r for r in joined if r['mode'] == 'direct' and r['version'] == 'vulnerable'}
     if set(direct) != {(c, t) for c in ci for t in expected}:
@@ -132,7 +169,7 @@ def tool_rows(rows):
     groups = defaultdict(list)
     for view, r in analysis_views(rows):
         for f in r['_families']:
-            for split, value in [('all', 'all'), ('confidence', r['_case']['confidence'] or 'unknown'), ('source', r['_manifest']['source'] or 'unknown')]:
+            for split, value in [('all', 'all'), ('confidence', r['_case']['label_confidence'] or 'unknown'), ('source', r['_manifest']['source'] or 'unknown')]:
                 groups[(view, f, r['method'], r['tool'], split, value)].append(r)
     out = []
     for (view, f, method, tool, split, value), group in sorted(groups.items()):
@@ -145,7 +182,7 @@ def method_rows(rows):
     groups = defaultdict(list)
     for view, r in analysis_views(rows):
         for family in r['_families']:
-            for split, value in [('all','all'), ('confidence',r['_case']['confidence'] or 'unknown'), ('source',r['_manifest']['source'] or 'unknown')]:
+            for split, value in [('all','all'), ('confidence',r['_case']['label_confidence'] or 'unknown'), ('source',r['_manifest']['source'] or 'unknown')]:
                 groups[(view, family, r['method'], split, value, r['case_id'])].append(r)
     combined = defaultdict(list)
     for (view, family, method, split, value, case), rs in groups.items():
@@ -208,7 +245,7 @@ def analyze(cases, manifest, rows, hypotheses=None):
         paired_summary.append(item)
     result['paired_summary.csv'] = paired_summary
     # A patched row enters only with explicit, independently validated eligibility.
-    result['patched.csv'] = [dict(case_id=r['case_id'], tool=r['tool'], mode=r['mode'], outcome=r['adjudicated_outcome'], raw_outcome=r['raw_outcome']) for r in rows if r['version']=='patched' and r['_case'].get('patched_control_validated', '').lower() == 'yes' and r['raw_outcome'] not in {'not_run', 'tool_failure'}]
+    result['patched.csv'] = [dict(case_id=r['case_id'], tool=r['tool'], mode=r['mode'], outcome=r['adjudicated_outcome'], raw_outcome=r['raw_outcome']) for r in rows if r['version']=='patched' and validated_patch(r['_case']) and r['raw_outcome'] not in {'not_run', 'tool_failure'}]
     sets = defaultdict(set)
     bycase = defaultdict(list)
     for r in direct:
@@ -218,7 +255,10 @@ def analyze(cases, manifest, rows, hypotheses=None):
     result['complementarity.csv'] = [dict(tool_a=a, tool_b=b, both=len(sets[a]&sets[b]), only_a=len(sets[a]-sets[b]), only_b=len(sets[b]-sets[a]), union=len(sets[a]|sets[b])) for a,b in itertools.combinations(tools,2)]
     result['set_cover.csv'] = [dict(step=i, tool=t, newly_covered=n) for i,(t,n) in enumerate(greedy_cover(sets),1)]
     result['gaps.csv'] = [dict(case_id=c, family=cases[c]['family'], status='unresolved' if any(detected(r,'strict') is None for r in rs) else 'no_strict_detection') for c,rs in sorted(bycase.items()) if not any(detected(r,'strict') is True for r in rs)]
-    population = Counter((c['family'] or 'unknown', c['confidence'] or 'unknown', next((r['_manifest']['source'] for r in direct if r['case_id'] == cid), 'unknown')) for cid,c in cases.items())
+    population = Counter(
+        (case['family'] or 'unknown', case['label_confidence'] or 'unknown', case['source'])
+        for case in cases.values()
+    )
     result['corpus.csv'] = [dict(family=f, confidence=conf, source=source, cases=n) for (f,conf,source),n in sorted(population.items())]
     if hypotheses is not None:
         result['hypothesis_observations.csv'] = []
@@ -297,9 +337,15 @@ def main():
     subprocess.run(['sh', str(root/'scripts/check_prereg.sh')], cwd=root, check=True)
     if args.cases.name != 'cases_meta.csv' or args.runs.name != 'runs_final.csv':
         p.error('requires finalized files named cases_meta.csv and runs_final.csv')
-    cases = read_csv(args.cases, ['case_id','family','confidence','patched_control_validated'])
-    runs = read_csv(args.runs, ['case_id','tool','method','mode','version','raw_outcome','adjudicated_outcome','failure_type','input_scope','review_status','review_reason'])
-    manifest = read_csv(args.manifest, ['case_id','source','dsl'])
+    cases = read_csv(args.cases, CASE_COLUMNS)
+    runs = read_csv(args.runs, RUN_COLUMNS)
+    manifest = read_csv(args.manifest, MANIFEST_COLUMNS)
+    frozen_manifest = subprocess.check_output(
+        ['git', 'show', 'refs/tags/hypotheses-frozen:data/cases_manifest.csv'],
+        cwd=root,
+        encoding='utf-8-sig',
+    )
+    validate_manifest_scope(manifest, csv.DictReader(io.StringIO(frozen_manifest)))
     ci, _, rows = prepare(cases, runs, manifest)
     import yaml
     with (root/'hypotheses/hypotheses.yaml').open(encoding='utf-8') as f:
