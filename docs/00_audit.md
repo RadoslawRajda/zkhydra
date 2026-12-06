@@ -81,4 +81,4 @@ Format corpus: `summary.json`, `<case>/<mode>/target.json`, `run.log`, `<tool>/r
 
 ## Granice audytu
 
-Nie klasyfikowano podatności ani nie oglądano statystyk według klas. Nie zweryfikowano poprawek, równoważności źródeł ani sukcesu poszczególnych analiz. Rozliczenie jednostek i wybór przebiegów opisano powyżej; niektóre wersje pozostają nieznane; różnicę wersji Z3 wyjaśnia PATH opisany w `docs/05_environment.md`. Nie uruchomiono narzędzi ani fazy normalizacji. Problemy wymagające rozstrzygnięcia opisuje `OPEN_QUESTIONS.md`.
+Nie klasyfikowano podatności ani nie oglądano statystyk według klas. Nie zweryfikowano poprawek, równoważności źródeł ani sukcesu poszczególnych analiz. Rozliczenie jednostek i wybór przebiegów opisano powyżej; niektóre wersje pozostają nieznane; różnicę wersji Z3 wyjaśnia PATH opisany w `docs/05_environment.md`. W chwili audytu fazy 0 nie uruchomiono narzędzi ani normalizacji. Następnie wykonano normalizację fazy 1; jej schemat opisuje `docs/01_data_schema.md`. Bieżące decyzje i nierozstrzygnięte ograniczenia opisują `docs/DECISIONS.md` i `OPEN_QUESTIONS.md`.

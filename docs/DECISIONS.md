@@ -1,4 +1,6 @@
-# Case provenance and patch metadata decisions
+# Technical decisions
+
+The entries below record the current analysis choices; historical evidence and unresolved validation are retained.
 
 ## Corpus source classification
 
@@ -28,3 +30,52 @@
 - **Local inventory:** On 2026-12-06, checked all 28 originally declared zkbugs fix refs against Git commit objects in the matching project repositories under the main workspace's `corpora/circom-security/cache/manifest-sources/external` and `../zkbugs/dataset/codebases/circom/<owner>/<repo>/<revision>`. Two rows (ArrayXor and SHA256 ExpandMessageXMD) share the cached Telepathy commit `b0c839cef30c3c25ef41d1ad3000081784766934`; the other 26 declared refs were not resolvable in the accessible matching local Git repositories. Some cache paths are broken symlinks, including the apparent `b8f92b...` checkout, and are not usable checkouts. This is a local availability check, not a statement that remote revisions are absent. The manifest-pinned buggy source checkouts and dataset wrappers are separate from a fix declaration.
 - **Feasibility:** `stage_variant` copies resolved source into a prepared cache, but the manifest schema offers only `direct` and `original` variants, both pinned to the existing case/source revisions. It does not automatically substitute a fix commit. A patched experiment can use an isolated temporary manifest/cache and a separate copy or checkout, preserving the committed corpus, but needs a reviewed wrapper pointing at the patched source, unchanged dependency/compiler settings where possible, and a recorded comparison of the affected templates and semantics. Some fixes change signatures or dependencies and need adaptation; obtain missing immutable commits before staging them. No build or tool run was performed here.
 - **Recommendation:** A small pre-Phase-2 control is plausible using one of the cached Telepathy candidates, but only after source-diff review establishes that its dataset wrapper exercises the changed template and that the paired buggy/patched versions are comparable, followed by compile and expected-behavior checks. The config declaration alone is insufficient to claim a control is ready. This is exploratory setup, not evidence of benchmark performance.
+
+
+## Canonical runs and precompile short-circuits
+
+- **Decision:** Select the full direct and original runs dated `20261206T013713Z` as the canonical pair. The 12 original tool outputs absent after a recorded shared compilation error or timeout are precompile short-circuits; do not rerun them to complete coverage.
+- **Alternatives:** Combine older partial, controlled, own, repeat or smoke runs; rerun the 12 missing outputs.
+- **Rationale:** The selected runs share recorded source, manifest, image and settings. Original has 258 tool outputs plus 12 recorded short-circuits, accounting for all 270 tool units; the analyzer was not invoked for those 12.
+- **Results impact:** Coverage is accounted for, not uniformly successful. Short-circuits are failures, not negative findings; older runs do not silently enter the comparison.
+- **Reversibility:** Select or run another documented dataset if justified, preserving this selection and reporting changes in provenance and coverage.
+
+## Raw evidence snapshot
+
+- **Decision:** Preserve a copy-on-write APFS snapshot of output and configurations under `data/raw`, read-only, with `SHA256SUMS` for 5059 files.
+- **Alternatives:** Analyze mutable output in place, or make a separate full copy without a checksum inventory.
+- **Rationale:** The approximately 71 GB output snapshot and configuration evidence can be checked without modifying the source. It is local, not an external backup.
+- **Results impact:** Normalized records can point back to stable, checkable evidence; the snapshot alone does not establish external archival or source equivalence.
+- **Reversibility:** Create and document a new verified snapshot if evidence changes; retain the old inventory and provenance.
+
+## Original input scope and pairing
+
+- **Decision:** Record original `input_scope` as 39 `full_project`, 6 `local_wrapper`, and 1 `unavailable`. `full_project` means the upstream-derived entrypoint dependency closure, not the entire repository. Exclude local wrappers and unavailable originals from true original comparisons; retain their direct runs where available.
+- **Alternatives:** Treat all original variants as whole projects, or compare all available modes without a scope distinction.
+- **Rationale:** Original entrypoints differ in provenance and scope, and SignFp has no original input. The scope field describes the original variant on both modes, not the scope of direct or a validated patched input.
+- **Results impact:** Paired comparisons are limited to eligible inputs and must still establish comparability; `original` does not mean `patched`.
+- **Reversibility:** Reclassify individual inputs if source evidence changes, retaining the reason and recalculating eligible comparisons.
+
+## Phase 1 outcomes and adjudication
+
+- **Decision:** Use the two-stage schema in `docs/01_data_schema.md`: raw outcomes `reported`, `no_report`, `tool_failure`, or `not_run`, with `adjudicated_outcome` blank in Phase 1 and reserved for later adjudication.
+- **Alternatives:** Omit `no_report`, or equate a raw report or absence of one with a confirmed case-level outcome.
+- **Rationale:** Native tool reports, failures and absence of reports are distinct observations; relevance to a case requires separate review. The schema resolves the previous temporary-versus-final enum mismatch.
+- **Results impact:** Raw reports are not confirmed detections; no-report is not proof of absence. Review queue adjudication and blind human labels remain human checkpoints.
+- **Reversibility:** Version the schema and regenerate from retained raw evidence if the outcome vocabulary changes; do not overwrite adjudication history.
+
+## Unknown environment values
+
+- **Decision:** Preserve missing tool versions and random seeds as unknown, rather than infer them. Record the known environment and the Z3 PATH distinction in `docs/05_environment.md`.
+- **Alternatives:** Assume versions from the present shell or invent a seed from unrelated runs.
+- **Rationale:** The recorded summary has a null seed, and some actual per-tool versions cannot be recovered from the available evidence.
+- **Results impact:** Reproducibility and attribution are limited; known image and settings do not establish every tool's runtime version or seed.
+- **Reversibility:** Populate values only on finding attributable historical evidence, recording its provenance.
+
+## Candidate patches and unrun controls
+
+- **Decision:** Treat fix references as candidates until source, wrapper, build and expected behavior have been validated as a comparable control. Patched rows in the selected Phase 1 grid are `not_run`; original is not a patched version.
+- **Alternatives:** Treat declared fix commits or original-mode inputs as validated patched controls, or infer a negative result for unrun controls.
+- **Rationale:** A fix reference does not prove accessibility, applicability, semantic correctness or paired comparability. No patched run was selected.
+- **Results impact:** Candidate availability is not control validity, and `not_run` is not a tool finding. Patch validity remains unresolved.
+- **Reversibility:** Add separately documented validated controls and their runs after review and testing, preserving the original records.
