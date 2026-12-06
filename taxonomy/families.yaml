@@ -1,0 +1,35 @@
+# Analyst-defined working families, not the SoK taxonomy. Overlap is permitted;
+# conditional candidates require case evidence and must not be assigned automatically.
+source: sok_taxonomy.yaml
+families:
+  A: under-constrained/non-determinism
+  B: gadget semantic/logic
+  C: over-constrained/completeness/aborts
+  D: field arithmetic
+  E: system binding
+  F: backend/protocol
+vulnerability_type_mapping:
+  V1: {families: [A], note: "Insufficient constraints; root cause can additionally support B or D."}
+  V2: {families: [C]}
+  V3: {families: [unmapped], candidates: [C], note: "May cause completeness or soundness issues; classify from evidence."}
+  V4: {families: [unmapped], candidates: [E], note: "Unchecked integration inputs need not involve binding."}
+  V5: {families: [unmapped], note: "Delegation can involve privacy leakage outside the defined families."}
+  V6: {families: [E], note: "Verifier fails to connect components of proofs."}
+  V7: {families: [unmapped], candidates: [E], note: "Complementary logic is broader than binding; classify case by case."}
+  V8: {families: [unmapped], note: "Frontend compiler errors can affect soundness or completeness."}
+  V9: {families: [C], note: "Frontend-generated witness errors or crashes can cause denial of service."}
+  V10: {families: [F]}
+  V11: {families: [F]}
+  V12: {families: [F]}
+root_cause_mapping:
+  R1: {families: [A]}
+  R2: {families: [A]}
+  R3: {families: [A], candidates: [B], note: "Incorrect circuit reuse may also be a gadget semantic issue."}
+  R4: {families: [B], candidates: [A], note: "Wrong constraint logic may leave variables under-constrained."}
+  R5: {families: [B], candidates: [A], note: "Incorrect gate logic may cause under-constraint."}
+  R6: {families: [A]}
+  R7: {families: [D], candidates: [A]}
+  R8: {families: [unmapped], candidates: [B, E], note: "Design flaws cover multiple mechanisms."}
+  R9: {families: [unmapped], candidates: [B, C], note: "Broad residual programming-error category."}
+  R10: {families: [unmapped], candidates: [A, E], note: "Validation can be missing at different interfaces."}
+  R11: {families: [unmapped], candidates: [E], note: "Integration design includes privacy problems beyond binding."}

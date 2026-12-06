@@ -1,0 +1,4 @@
+# Case evidence has not yet been reviewed. Do not infer blockchain-specific
+# subclasses from the paper or a family name alone.
+status: pending_case_labeling
+extensions: []
