@@ -1,0 +1,115 @@
+# Technical decisions
+
+The entries below record the current analysis choices; historical evidence and unresolved validation are retained.
+
+## Corpus source classification
+
+- **Decision:** Use `zkbugs` for the 30 cases whose direct entrypoints identify pinned zkbugs dataset paths, and `manual` as a working classification for the 16 other cases. `data/case_provenance.csv` preserves the evidence for each case.
+- **Alternatives:** Treat the entrypoint prefix as proof of authorship, or leave all cases unclassified pending external research.
+- **Rationale:** Every zkbugs path has a config in the manifest-pinned dataset commit. Its `Id` is recorded verbatim: several IDs do not equal the local case name. All case names first appear in the manifest at zkhydra commit `a6c7998b0b334876b3ceb4ff84ea911a306c689d`. The 16 local cases have no exact-name config path in that pinned Circom dataset; this does not exclude an equivalent case under a different name or establish who authored it.
+- **Results impact:** The 30/16 split is a provisional source grouping, not a claim of independent bugs, authorship, or distinct vulnerability classes. It must not be used as evidence of independence.
+- **Reversibility:** Update individual rows if stronger identity or provenance evidence is found; retain the evidence and explain any reclassification.
+
+## Patch availability
+
+- **Decision:** `data/patched_map.csv` uses `yes` when the pinned zkbugs per-case config explicitly declares a nonempty `Fix Commit`; `fix_ref` links to the declared project commit. The declaration is not independent validation that the commit is accessible, applies to the specific entrypoint, or fixes the issue. Use `no` for the other cases, meaning **no explicit fix reference found within the stated local search**, not proof that no patch exists.
+- **Alternatives:** Mark all cases unverified, infer a fix from a report, or treat an original-mode entrypoint as a patch.
+- **Rationale:** The corpus manifest has no patch field and original mode is not defined as fixed. For zkbugs cases the search covered the manifest and pinned per-case config; for local cases it covered the manifest, local case files, and introducing commit. Report URLs and upstream project histories were not retrieved or independently searched. A report URL that happens to refer to a commit is not sufficient by itself to establish remediation. References use the manifest project repository and the config's commit spelling; short hashes and historical repositories may require verification.
+- **Results impact:** `yes` is a reported fix reference, not a tested patched control; `no` is a search result with limited coverage. Neither value establishes patch quality or eligibility for a paired evaluation. Do not interpret the count as the real prevalence of fixes.
+- **Reversibility:** Replace rows as specific external evidence is checked, documenting the evidence and scope. Verify and build a candidate before treating it as a patched control.
+
+## External patch-reference cross-check
+
+- **Decision:** Preserve the initial local-only findings in each row, then append the external cross-check. `yes` also covers a specific commit, merged PR, auditor-identified verification revision, or issue-linked PR that the cited primary source identifies as remediation. It does not imply this cross-check independently verified the source semantics. `no` means no usable immutable fix reference was established in the specified search, including cases with a reported fix but no identified revision; it does not mean unfixed. Accessibility and uncertainty are recorded per row.
+- **Scope:** Checked the 18 initially unresolved rows against their manifest reports where accessible, targeted finding/project searches, and linked upstream pages. Several linked pages were inaccessible; searched results are not exhaustive histories. The TACEO verification revision and Hexens linked PR are auditor-reported candidates, not locally built controls. The Gloam report distinguishes a source change to the floor from an unresolved rate-product wrap; it gives no immutable circuit revision in the examined text. Preserve the earlier 28 config declarations as such, without promoting them to independently verified fixes.
+- **Results impact:** These references support locating candidate controls, not labeling a circuit fixed or proving that a benchmark is paired with an appropriate revision. Independently retrieve, compare, and test the relevant source before using any candidate as a patched control.
+- **Reversibility:** Retain both historical and new evidence when revising a row; record inaccessible sources and distinguish a report's status from a verified patch.
+
+## Patched-control staging feasibility
+
+- **Local inventory:** On 2026-12-06, checked all 28 originally declared zkbugs fix refs against Git commit objects in the matching project repositories under the main workspace's `corpora/circom-security/cache/manifest-sources/external` and `../zkbugs/dataset/codebases/circom/<owner>/<repo>/<revision>`. Two rows (ArrayXor and SHA256 ExpandMessageXMD) share the cached Telepathy commit `b0c839cef30c3c25ef41d1ad3000081784766934`; the other 26 declared refs were not resolvable in the accessible matching local Git repositories. Some cache paths are broken symlinks, including the apparent `b8f92b...` checkout, and are not usable checkouts. This is a local availability check, not a statement that remote revisions are absent. The manifest-pinned buggy source checkouts and dataset wrappers are separate from a fix declaration.
+- **Feasibility:** `stage_variant` copies resolved source into a prepared cache, but the manifest schema offers only `direct` and `original` variants, both pinned to the existing case/source revisions. It does not automatically substitute a fix commit. A patched experiment can use an isolated temporary manifest/cache and a separate copy or checkout, preserving the committed corpus, but needs a reviewed wrapper pointing at the patched source, unchanged dependency/compiler settings where possible, and a recorded comparison of the affected templates and semantics. Some fixes change signatures or dependencies and need adaptation; obtain missing immutable commits before staging them. No build or tool run was performed here.
+- **Recommendation:** A small pre-Phase-2 control is plausible using one of the cached Telepathy candidates, but only after source-diff review establishes that its dataset wrapper exercises the changed template and that the paired buggy/patched versions are comparable, followed by compile and expected-behavior checks. The config declaration alone is insufficient to claim a control is ready. This is exploratory setup, not evidence of benchmark performance.
+
+
+## Canonical runs and precompile short-circuits
+
+- **Decision:** Select the full direct and original runs dated `20261206T013713Z` as the canonical pair. The 12 original tool outputs absent after a recorded shared compilation error or timeout are precompile short-circuits; do not rerun them to complete coverage.
+- **Alternatives:** Combine older partial, controlled, own, repeat or smoke runs; rerun the 12 missing outputs.
+- **Rationale:** The selected runs share recorded source, manifest, image and settings. Original has 258 tool outputs plus 12 recorded short-circuits, accounting for all 270 tool units; the analyzer was not invoked for those 12.
+- **Results impact:** Coverage is accounted for, not uniformly successful. Short-circuits are failures, not negative findings; older runs do not silently enter the comparison.
+- **Reversibility:** Select or run another documented dataset if justified, preserving this selection and reporting changes in provenance and coverage.
+
+## Raw evidence snapshot
+
+- **Decision:** Preserve a copy-on-write APFS snapshot of output and configurations under `data/raw`, read-only, with `SHA256SUMS` for 5059 files.
+- **Alternatives:** Analyze mutable output in place, or make a separate full copy without a checksum inventory.
+- **Rationale:** The approximately 71 GB output snapshot and configuration evidence can be checked without modifying the source. It is local, not an external backup.
+- **Results impact:** Normalized records can point back to stable, checkable evidence; the snapshot alone does not establish external archival or source equivalence.
+- **Reversibility:** Create and document a new verified snapshot if evidence changes; retain the old inventory and provenance.
+- **Durable local copy:** The primary checkout also contains `data/raw/` as a read-only copy with the same `SHA256SUMS` bytes. Its path is excluded only through local `.git/info/exclude`; no tracked file on the corpus branch was changed. This protects the evidence from temporary worktree cleanup, but is still not an off-machine backup.
+
+## Original input scope and pairing
+
+- **Decision:** Record original `input_scope` as 39 `full_project`, 6 `local_wrapper`, and 1 `unavailable`. `full_project` means the upstream-derived entrypoint dependency closure, not the entire repository. Exclude local wrappers and unavailable originals from true original comparisons; retain their direct runs where available.
+- **Alternatives:** Treat all original variants as whole projects, or compare all available modes without a scope distinction.
+- **Rationale:** Original entrypoints differ in provenance and scope, and SignFp has no original input. The scope field describes the original variant on both modes, not the scope of direct or a validated patched input.
+- **Results impact:** Paired comparisons are limited to eligible inputs and must still establish comparability; `original` does not mean `patched`.
+- **Reversibility:** Reclassify individual inputs if source evidence changes, retaining the reason and recalculating eligible comparisons.
+
+## Phase 1 outcomes and adjudication
+
+- **Decision:** Use the two-stage schema in `docs/01_data_schema.md`: raw outcomes `reported`, `no_report`, `tool_failure`, or `not_run`, with `adjudicated_outcome` blank in Phase 1 and reserved for later adjudication.
+- **Alternatives:** Omit `no_report`, or equate a raw report or absence of one with a confirmed case-level outcome.
+- **Rationale:** Native tool reports, failures and absence of reports are distinct observations; relevance to a case requires separate review. The schema resolves the previous temporary-versus-final enum mismatch.
+- **Results impact:** Raw reports are not confirmed detections; no-report is not proof of absence. Review queue adjudication and blind human labels remain human checkpoints.
+- **Reversibility:** Version the schema and regenerate from retained raw evidence if the outcome vocabulary changes; do not overwrite adjudication history.
+
+## Unknown environment values
+
+- **Decision:** Preserve missing tool versions and random seeds as unknown, rather than infer them. Record the known environment and the Z3 PATH distinction in `docs/05_environment.md`.
+- **Alternatives:** Assume versions from the present shell or invent a seed from unrelated runs.
+- **Rationale:** The recorded summary has a null seed, and some actual per-tool versions cannot be recovered from the available evidence.
+- **Results impact:** Reproducibility and attribution are limited; known image and settings do not establish every tool's runtime version or seed.
+- **Reversibility:** Populate values only on finding attributable historical evidence, recording its provenance.
+
+## Candidate patches and unrun controls
+
+- **Decision:** Treat fix references as candidates until source, wrapper, build and expected behavior have been validated as a comparable control. Patched rows in the selected Phase 1 grid are `not_run`; original is not a patched version.
+- **Alternatives:** Treat declared fix commits or original-mode inputs as validated patched controls, or infer a negative result for unrun controls.
+- **Rationale:** A fix reference does not prove accessibility, applicability, semantic correctness or paired comparability. No patched run was selected.
+- **Results impact:** Candidate availability is not control validity, and `not_run` is not a tool finding. Patch validity remains unresolved.
+- **Reversibility:** Add separately documented validated controls and their runs after review and testing, preserving the original records.
+
+## Telepathy patched-control feasibility
+
+- **Decision:** Keep the two locally cached Telepathy cases as `not_run` for patched controls. The source comparison and exact paths are in `reports/detection-gap/telepathy-patched-control-feasibility.md`.
+- **Alternatives:** Run the existing direct wrappers against the reported fix, or compare the full original revisions without adapting their interfaces.
+- **Rationale:** The reported fix renames or rejects the direct template instances; the project entrypoint changes its input interface and other circuit code. Neither option is an equivalent paired input without a reviewed harness design.
+- **Results impact:** No patched-tool output or false-alarm judgment is inferred for these cases. A candidate fix reference remains distinct from a validated control.
+- **Reversibility:** Build a separately versioned matched harness, validate its behavior and compilation, then add a new raw run without replacing the existing `not_run` observations.
+
+## Blind-labeling restart
+
+- **Decision:** Discard the first blind-rater attempt before any labels were written and use a fresh rater on a separate branch without zkbugs configuration files or analyzer results.
+- **Alternatives:** Continue with the first rater after it unexpectedly displayed configuration fields describing execution status, or use its notes to seed a second rater.
+- **Rationale:** Those fields could influence judgments even though the rater reported no inspection of tool findings or aggregates. A new context and source-only input rule protect the independence of the agent labels. The abandoned worktree has no label changes and remains available as an audit trace.
+- **Results impact:** The discarded attempt contributes no labels. The clean rater may have less metadata and must mark unsupported claims `UNVERIFIED`; neither rater is a substitute for the user's independent labels.
+- **Reversibility:** Retain the discarded attempt's disclosure and the clean rater's commit history; any later protocol change requires an explicit deviation record, not silent reuse of the first attempt.
+
+## Clean blind-rater source disclosure
+
+- **Decision:** Retain the clean rater's labels from `research/detection-gap-blind-labels-clean` while recording its incidental exposure to a project contract-test count in a manifest-linked remediation document.
+- **Alternatives:** Discard and restart again, or omit the incidental source detail from the audit trail.
+- **Rationale:** A project contract-test count is not a zkHydra analyzer result, evaluator label, or class aggregate. The clean rater reports that it did not inspect any of those prohibited materials. The source document was relevant primary case evidence.
+- **Results impact:** This caveat remains visible for interpreting the independence claim; the user's own labels must still be produced independently before comparison.
+- **Reversibility:** Re-run a fresh blinded rater if later evidence shows that the source document contained benchmark outcomes or that the labeler consulted prohibited results.
+- **Seal before human labels:** The clean rater's 46-row `labels/agent_labels.csv` is committed only on `research/detection-gap-blind-labels-clean@00a038993da586e04e858d2c2fb26d78c8a437cf`; its SHA-256 is `77705eef8a6fe95463d86e36d142d4f2abb6dbb368c843d0b00b73af81e230ef`. The separate review-candidate file has SHA-256 `00e8c148d7913bc922bbf9b80ee2dff50c7877155a95dd47f6fa2d8814aaefc1`. Do not merge or open these labels for the human rater until `labels/human_labels.csv` is saved.
+
+## Human-labeling handoff
+
+- **Decision:** Provide a blank 46-case `labels/human_labels.template.csv` and Polish protocol, with local copies in the primary checkout. The human rater writes `labels/human_labels.csv` there; the agent labels remain isolated on their own branch.
+- **Alternatives:** Expose the agent-label file in the main analysis worktree, or rely on an ephemeral `/private/tmp` template only.
+- **Rationale:** A stable blank template supports independent labeling without revealing proposals or links to zkbugs metadata that may contain execution status fields.
+- **Results impact:** No human label or inter-rater statistic is inferred until the user's completed file is saved. The local copies are excluded from Git status; a future `human_labels.csv` remains visible and must be imported unchanged.
+- **Reversibility:** Regenerate the blank template from manifest IDs if needed; retain the sealed agent-label hash and do not alter human entries during import.
