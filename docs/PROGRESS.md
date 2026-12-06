@@ -1,5 +1,9 @@
 # Thesis progress
 
+## 2026-12-06 — SoK assumption-column correction
+
+The F row has no empirical benchmark observations. Its Wilson fields are now blank, while its 23 SoK cases remain an explicitly named scope assumption in the scenario. The weighted numeric results are unchanged. The full raw replay and focused tests passed in this child branch; the frozen hypotheses, raw evidence and review decisions remain untouched.
+
 ## 2026-12-06 — Phase 5 endpoint and gap integration
 
 The analysis branch joins all eight frozen predictions to their evidence-specific endpoint JSON, rejects scientific outputs built from a different final-run SHA-256, and lists explicit contradictions. The SoK comparison uses a disjoint 141-finding partition, 120 mapped and 21 unmapped; its weighted ranges are exploratory transport scenarios, not real-world detection estimates. Focused tests pass. Final counts and the P8 narrative must be regenerated after independent run adjudication is reconciled; no frozen hypothesis, case label, or raw artifact was changed.

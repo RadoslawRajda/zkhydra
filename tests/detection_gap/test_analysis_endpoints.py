@@ -71,12 +71,15 @@ def test_disjoint_sok_scenario_and_unverified_strata():
     population = list(csv.DictReader((ROOT / 'data/sok_population.csv').open()))
     result, family_rows = a.sok_gap_scenario(cases, runs, population, 'strict', 'all')
     assert (result['population_count'], result['crosswalk_mapped'], result['crosswalk_unverified']) == (141, 120, 21)
+    assert (result['assumption_only_cases'], result['rate_unidentified']) == (23, 0)
     assert len(family_rows) == 6
     assert sum(r['sok_cases'] for r in family_rows) == 120
     assert 0 <= result['sensitivity_lower'] <= result['point_lower'] <= result['point_upper'] <= result['sensitivity_upper'] <= 1
     backend = next(r for r in family_rows if r['family'] == 'F')
     assert backend['benchmark_cases'] == 0
     assert backend['rate_basis'] == 'frozen_no_proxy_assumption'
+    assert backend['missed_point'] == 1.0
+    assert backend['missed_wilson_low'] == backend['missed_wilson_high'] == ''
     without_c = copy.deepcopy(cases)
     for case in without_c.values():
         if case['family'] == 'C':
