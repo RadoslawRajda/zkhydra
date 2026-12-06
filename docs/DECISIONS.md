@@ -105,3 +105,11 @@ The entries below record the current analysis choices; historical evidence and u
 - **Results impact:** This caveat remains visible for interpreting the independence claim; the user's own labels must still be produced independently before comparison.
 - **Reversibility:** Re-run a fresh blinded rater if later evidence shows that the source document contained benchmark outcomes or that the labeler consulted prohibited results.
 - **Seal before human labels:** The clean rater's 46-row `labels/agent_labels.csv` is committed only on `research/detection-gap-blind-labels-clean@00a038993da586e04e858d2c2fb26d78c8a437cf`; its SHA-256 is `77705eef8a6fe95463d86e36d142d4f2abb6dbb368c843d0b00b73af81e230ef`. The separate review-candidate file has SHA-256 `00e8c148d7913bc922bbf9b80ee2dff50c7877155a95dd47f6fa2d8814aaefc1`. Do not merge or open these labels for the human rater until `labels/human_labels.csv` is saved.
+
+## Human-labeling handoff
+
+- **Decision:** Provide a blank 46-case `labels/human_labels.template.csv` and Polish protocol, with local copies in the primary checkout. The human rater writes `labels/human_labels.csv` there; the agent labels remain isolated on their own branch.
+- **Alternatives:** Expose the agent-label file in the main analysis worktree, or rely on an ephemeral `/private/tmp` template only.
+- **Rationale:** A stable blank template supports independent labeling without revealing proposals or links to zkbugs metadata that may contain execution status fields.
+- **Results impact:** No human label or inter-rater statistic is inferred until the user's completed file is saved. The local copies are excluded from Git status; a future `human_labels.csv` remains visible and must be imported unchanged.
+- **Reversibility:** Regenerate the blank template from manifest IDs if needed; retain the sealed agent-label hash and do not alter human entries during import.
