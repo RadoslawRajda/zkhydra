@@ -64,3 +64,7 @@ Na gałęzi `report/reproducibility-and-package` przygotowano wejście `make all
 The independent reviewer froze a seeded 83/331 pending-row sample in `bcaadb0` and committed blind judgments in `7195224`; the review branch had no primary decision CSV. Pre-reconciliation exact agreement was 72/83, with unweighted Cohen κ 0.7477. Eleven disagreements were resolved from native evidence without changing frozen criteria or hypotheses. The original and independent outcomes remain side by side in `review/disagreement_resolution.csv`. Five primary unresolved decisions became out of scope, and one in-scope miss became unresolved. The current final ledger has 1,104 keys and SHA-256 `534a8277eee9fb49f3e29e5ad12473c8c69f976a4d9f95a5027f8a2669538d4a`.
 
 Next: regenerate the scientific P8 join and Phase 5 analysis from the reconciled table; check all case-study citations; complete Polish report and clean-checkout reproduction; conduct independent final verification. The phase-status summary above records the state before this later entry and should be reconciled in final packaging.
+
+## 2026-12-06 — Report integrated into replay
+
+`make all RAW_SOURCE=...` now regenerates the Polish `REPORT.md` after the reconciled Phase 5 tables and figures. The standalone generator also supports `--check` for byte-identical verification. This changes orchestration only, not the frozen analysis.

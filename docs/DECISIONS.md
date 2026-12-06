@@ -310,3 +310,11 @@ A localized Ecne proof failure received at most a loose match, supported by inde
 - **Rationale:** The corrected log already incorporates the independent review. Comparing it with that review would overstate independent agreement and erase the observed eleven disagreements.
 - **Impact on results:** The reported 72/83 exact agreement describes the sealed pre-reconciliation ratings. It is an agent–agent diagnostic, not human reliability. Final detection scores continue to use the reconciled run ledger.
 - **Reversibility:** The sealed sample, independent judgments, original and final decisions remain committed separately; the comparison can be recomputed or restated without changing any source evidence.
+
+## 2026-12-06 — Include the Polish report in one-command replay
+
+- **Decision:** After verified raw replay, endpoint generation and Phase 5 analysis, `make all` calls `generate_report.py --write` against the generated analysis directory.
+- **Alternatives:** Leave report generation as a separate manual command, or embed report prose directly in `analyze.py`.
+- **Rationale:** The published report must be derived from the exact final ledger and analysis artifacts in the same execution. The dedicated generator retains its own byte-identity `--check` path.
+- **Results impact:** No scoring or scientific result changes. A replay now updates `REPORT.md` only after all upstream checks and analysis complete.
+- **Reversibility:** Remove this final orchestration call in a later version while preserving the report generator and committed report.

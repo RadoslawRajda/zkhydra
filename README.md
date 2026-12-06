@@ -549,7 +549,7 @@ agent-label derivation and final agent-adjudicated run decisions without rewriti
 them, then independently regenerates the P5–P7 operational endpoints and checks
 their committed bytes. It regenerates the P1–P4/P8 scientific endpoints from the
 full snapshot and final decisions, and finally writes the Phase 5 analysis
-tables and figures under `results/phase5/`. No analyzer, compiler, Docker build,
+tables under `results/phase5/`, figures under `figures/phase5/`, and `REPORT.md`. No analyzer, compiler, Docker build,
 network request, or new experiment is part of this command. A changed review
 decision requires an explicit reviewed commit; replay will reject a stale final
 table. To check upstream evidence and endpoint generation without publishing
