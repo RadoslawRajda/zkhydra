@@ -113,3 +113,10 @@ The entries below record the current analysis choices; historical evidence and u
 - **Rationale:** A stable blank template supports independent labeling without revealing proposals or links to zkbugs metadata that may contain execution status fields.
 - **Results impact:** No human label or inter-rater statistic is inferred until the user's completed file is saved. The local copies are excluded from Git status; a future `human_labels.csv` remains visible and must be imported unchanged.
 - **Reversibility:** Regenerate the blank template from manifest IDs if needed; retain the sealed agent-label hash and do not alter human entries during import.
+
+
+## D1–D3: selected runs and repeat budget
+
+- **D1:** The cause of the legacy interruption is unknown: its historical logs are absent from the present raw snapshot. The newer original run completed all 45 available targets and accounts for 276 case-tool units: 258 tool outputs, 12 recorded shared-compile short-circuits, and six unavailable SignFp units. No rerun is needed to account for those units; short-circuits remain failures, not successful analyses. Revisit only if new evidence or a separately justified experiment becomes available.
+- **D2:** Select the homogeneous newer direct run of all 46 cases rather than merge the older 30- and 16-case batches. Both selected mode summaries record the same manifest, source commit and local image ID; the image ID is not a verified registry digest. Older batches remain historical alternatives.
+- **D3:** Use the recorded single-run baseline. The centrally recorded zkFuzz baseline seed is unknown; no independent repeat seeds can be inferred. Three seeded repeats would require a separately budgeted feasibility and runtime assessment; no repeat results are claimed. This limits stochastic reproducibility, and a future repeat experiment can add independently identified runs without changing the baseline.

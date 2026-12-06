@@ -3,7 +3,7 @@
 ## Phase status
 
 - Phase 0: integration branch and audit environment bootstrapped; prior audit and normalization history imported. Case manifest has 46 records and no vulnerability labels.
-- Phase 1: prior normalization exists; three parser tests passed against a read-only APFS clone of the raw snapshot.
+- Phase 1: normalized 1,104 keys with explicit completeness and not-run reasons, independent grid/provenance validation, and real-output parser tests. The selected original accounts for 258 recorded outputs, 12 shared-compile short-circuits and six unavailable inputs; the baseline zkFuzz seed is unknown.
 - Phases 2–7: pending. No class-level aggregates may be computed or inspected before the hypotheses are frozen and tagged.
 
 ## References and decisions
@@ -17,6 +17,6 @@
 ## Open risks and next actions
 
 - Enforce preregistration mechanically, isolate blind raters and the hypothesis work, and freeze reviewed hypotheses before class-level analysis.
-- Verify raw checksums, normalization provenance, interrupted run diagnosis and feasible reruns; preserve run failures as data.
+- Verify raw checksums and normalization provenance; preserve run failures as data. The legacy interruption cause is unknown because its logs are absent, while the newer complete run removes the need to rerun missing legacy units.
 - Complete independent labels, adjudication, tool-property evidence, analysis, report and verification. Existing labels and their independence must not be overstated.
 - No push has been attempted. Keep the primary dirty worktree, corpus and base branches unchanged.
