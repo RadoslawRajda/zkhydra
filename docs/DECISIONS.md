@@ -196,3 +196,10 @@ The curator also retrieved the existing pinned source links for these cases. Twe
 - **Rationale** — The 141 classified export rows reconcile with the proceedings tables. The current public sheet also contains 31 unclassified rows. Table 3 and the export agree on circuit impacts, resolving which figures to use given the conflicting prose in §5.
 - **Results impact** — The reference supports matched descriptive comparisons once observation units, eligibility and categories have been harmonized. Working-family overlap and absent mappings prevent using these rows as six exhaustive family weights.
 - **Reversibility** — The CSV, provenance note, and verifier can be revised independently of study outputs. Record any new source snapshot and reconcile discrepancies with the cited tables before replacing counts.
+
+## Dobór źródłowych studiów przypadku przed odczytem wyników detekcji
+
+- **Decyzja.** Do opisów wybrano po jednym przypadku z rodzin A, B, D i E — Self (#02), ZK Email (§3.9), ZKsync SSO („Non-Determinism of Some Inputs”) oraz Arianee (V-ARIA-VUL-001).
+- **Alternatywy i uzasadnienie.** Rozważono przykłady A, B i D z Panther Protocol, a w rodzinie E również Privacy Pools (M-01). Wybrany zestaw obejmuje cztery projekty i różne zadania bezpieczeństwa. Arianee dostarcza udokumentowanego przykładu krytycznego ryzyka związanego z brakiem wspólnej intencji dwóch dowodów. Privacy Pools dokumentuje rozbieżną klasyfikację transakcji na granicy kontraktu i obwodu. Pełne identyfikatory, kryteria oraz odnośniki do ustaleń zawiera [opis doboru](case_studies/SELECTION.md).
+- **Wpływ na wyniki.** Decyzja określa przypadki omawiane jakościowo. Dobór wykonano na podstawie metadanych i raportów pierwotnych przed odczytem wyników narzędzi i agregatów. Nie stanowi podstawy do wnioskowania o częstości rodzin ani skuteczności narzędzi.
+- **Odwracalność.** Zestaw opisów można zaktualizować w osobnej, datowanej decyzji z uzasadnieniem. Zmiana po poznaniu wyników wymaga oznaczenia doboru jako dokonanego po analizie wyników.
