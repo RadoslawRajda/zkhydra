@@ -36,7 +36,7 @@ RUNS_FINAL ?= results/runs_final.csv
 ANALYSIS_OUT ?= results/phase5
 RAW_SOURCE ?=
 
-all:  ## Reproduce the frozen thesis analysis from the external raw snapshot
+all:  ## Reproduce frozen analysis, figures, and Polish report
 	@sh scripts/check_prereg.sh
 	@git rev-parse --verify 'refs/tags/hypotheses-frozen^{commit}' >/dev/null 2>&1 || { echo 'Missing hypotheses-frozen tag' >&2; exit 1; }
 	@test -f "$(CASES_META)" || { echo 'Missing final case metadata: $(CASES_META)' >&2; exit 1; }
