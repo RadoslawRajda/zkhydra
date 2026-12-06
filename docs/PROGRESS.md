@@ -5,7 +5,9 @@
 - Phase 0: integration branch and audit environment bootstrapped; prior audit and normalization history imported. Case manifest has 46 records and no vulnerability labels.
 - Phase 1: normalized 1,104 keys with explicit completeness and not-run reasons, independent grid/provenance validation, and real-output parser tests. The selected original accounts for 258 recorded outputs, 12 shared-compile short-circuits and six unavailable inputs; the central baseline seed is unknown, while per-execution zkFuzz seeds are recovered where recorded.
 - Phase 2: blind setup prepared on `labels/blind-protocol-and-inputs`; rater dispatch, adjudication and validation pack pending. The case-ID-only template follows manifest order; both raters use `labels/rater_protocol.md` and identical evidence restrictions. Authored cases use permitted code and descriptions at public fork commit `2c632bd` and are flagged `authored_case`. Sparse checkout limits materialized files but does not isolate shared Git history, host paths or web access; stronger sandboxing is required for enforcement.
-- Phases 3–7: pending. The mechanical preregistration gate is implemented in `scripts/check_prereg.sh` with synthetic Git-fixture tests; `make all` runs it before other work. No class-level aggregates may be computed or inspected before the hypotheses are frozen and tagged.
+- Phase 3: reviewed hypotheses are frozen at the `hypotheses-frozen` tag on integration commit `6fb039c2ebc30a3bdb5421514c5604719c71067a`. The preregistration gate checks ancestry and frozen bytes.
+- Phase 4: detection criteria and proposal mechanics are merged; proposals require human review and do not supply adjudications. Final independent labels and adjudicated runs remain pending.
+- Phase 5: the analysis pipeline and synthetic tests are prepared; actual analysis awaits final case metadata and adjudicated runs. No class aggregates have been computed for this pipeline. Phases 6–7 remain pending.
 
 ## References and decisions
 
@@ -17,7 +19,7 @@
 
 ## Open risks and next actions
 
-- Integrate the preregistration gate, isolate blind raters and the hypothesis work, and freeze reviewed `hypotheses/hypotheses.yaml` under the immutable `hypotheses-frozen` tag before class-level analysis. See `scripts/PREREGISTRATION.md` for reserved output paths and enforcement limits.
+- Preserve the `hypotheses-frozen` tag and preregistration gate; see `scripts/PREREGISTRATION.md` for reserved output paths and enforcement limits.
 - Verify raw checksums and normalization provenance; preserve run failures as data. The legacy interruption cause is unknown because its logs are absent, while the newer complete run removes the need to rerun missing legacy units.
 - Complete independent labels, adjudication, tool-property evidence, analysis, report and verification. Existing labels and their independence must not be overstated.
 - No push has been attempted. Keep the primary dirty worktree, corpus and base branches unchanged.
