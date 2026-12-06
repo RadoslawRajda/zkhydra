@@ -80,6 +80,8 @@ def test_cli_accepts_metadata_header_and_preserves_unverified_cases(tmp_path, mo
     a.write_csv(runs_path, synthetic_runs(manifest), a.RUN_COLUMNS)
     output = tmp_path / 'analysis'
     monkeypatch.setattr(a, 'write_figures', lambda *_: None)
+    # This fixture tests the metadata join, not scientific endpoint generation.
+    monkeypatch.setattr(a, 'prediction_endpoints', lambda *_: [])
     monkeypatch.setattr(sys, 'argv', [
         'analyze.py', '--cases', str(cases_path), '--runs', str(runs_path),
         '--manifest', str(manifest_path), '--output-dir', str(output),

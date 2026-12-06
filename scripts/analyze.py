@@ -4,12 +4,14 @@ from __future__ import annotations
 
 import argparse
 import csv
+import hashlib
 import io
 import itertools
+import json
 import math
+import subprocess
 from collections import Counter, defaultdict
 from pathlib import Path
-import subprocess
 
 UNKNOWN = {'', 'unknown', 'unverified', 'unclear'}
 FAMILIES = set('ABCDEF')
@@ -217,6 +219,173 @@ def greedy_cover(sets):
     return selected
 
 
+def prediction_endpoints(hypotheses, scientific, operability, scientific_path, operability_path, runs_path):
+    """Join independent, prediction-specific endpoints without reading recall."""
+    expected_hash = hashlib.sha256(
+        (Path(__file__).resolve().parents[1] / 'hypotheses/hypotheses.yaml').read_bytes()
+    ).hexdigest()
+    baseline = scientific.get('baseline', {})
+    if baseline.get('hypotheses_sha256') != expected_hash or baseline.get('vulnerable_run_cells') != 552:
+        raise ValueError('scientific endpoints do not match the frozen 552-cell baseline')
+    if baseline.get('runs_final_sha256') != hashlib.sha256(Path(runs_path).read_bytes()).hexdigest():
+        raise ValueError('scientific endpoints were generated from a different runs_final.csv')
+    if scientific.get('P8', {}).get('finalization') != 'joined_runs_final':
+        raise ValueError('P8 requires scientific endpoints joined to runs_final.csv')
+    if scientific['P8'].get('joint_attempt_pairs') != 234:
+        raise ValueError('P8 pair denominator differs from the frozen baseline')
+    result = []
+    mapping = {
+        'P1_output_determinacy': ('P1', scientific_path),
+        'P2_deterministic_wrong_semantics': ('P2', scientific_path),
+        'P3_completeness': ('P3', scientific_path),
+        'P4_external_layers': ('P4', scientific_path),
+        'P5_static_rule_specificity': ('P5', operability_path),
+        'P6_full_project_operability': ('P6', operability_path),
+        'P7_full_project_resources': ('P7', operability_path),
+        'P8_full_project_attribution': ('P8', scientific_path),
+    }
+    status_values = {'confirmed', 'contradicted', 'inconclusive', 'not_testable'}
+    for prediction in hypotheses['predictions']:
+        pid = prediction['id']
+        if pid not in mapping:
+            raise ValueError(f'unknown frozen prediction: {pid}')
+        key, evidence_path = mapping[pid]
+        endpoint = scientific[key] if key in {'P1', 'P2', 'P3', 'P4', 'P8'} else operability[key]
+        status = endpoint['status']
+        if status not in status_values:
+            raise ValueError(f'{pid}: invalid endpoint status {status}')
+        if key in {'P1', 'P2'}:
+            outcomes = endpoint['eligible_outcomes']
+            detail = f"eligible={endpoint['eligible_run_cells']}; supportive={outcomes.get('confirmed', 0)}; contrary={outcomes.get('contradicted', 0)}; unresolved={outcomes.get('inconclusive', 0)}"
+        elif key == 'P3':
+            detail = ('symbolic no-assignment ' + scientific['P3a']['status'] +
+                      '; generated-witness rejection ' + scientific['P3b']['status'] +
+                      '; documented oracle ' + scientific['P3_documented_oracles']['status'])
+        elif key == 'P4':
+            detail = f"eligible={endpoint['eligible_run_cells']}; external-only premise not established"
+        elif key == 'P5':
+            detail = (f"recognized diagnostics={endpoint['diagnostics']['compliant']}/{endpoint['diagnostics']['denominator']}; "
+                      f"notes-only all-warning={endpoint['notes_only_status']['compliant']}/{endpoint['notes_only_status']['denominator']}")
+        elif key in {'P6', 'P7'}:
+            detail = (f"pairs={endpoint['common_denominator']}; "
+                      f"original-minus-direct bounds={endpoint['original_minus_direct_numerator_bounds']}")
+        else:
+            pooled = endpoint['strict']['joint_attempts']['pooled']
+            detail = (f"pairs={endpoint['joint_attempt_pairs']}; strict direct={pooled['direct']['positive']}; "
+                      f"strict original={pooled['original']['positive']}; "
+                      f"difference bounds={pooled['original_minus_direct_count_bounds']}")
+        result.append(dict(
+            id=pid, prediction=prediction['prediction'],
+            endpoint=prediction.get('endpoint', prediction['contrary_observation']),
+            contrary_observation=prediction['contrary_observation'], status=status,
+            reason=detail, evidence_path=(
+                str(Path(evidence_path).resolve().relative_to(Path(__file__).resolve().parents[1]))
+                if Path(evidence_path).resolve().is_relative_to(Path(__file__).resolve().parents[1])
+                else str(evidence_path)
+            ),
+        ))
+    if len(result) != 8 or len({r['id'] for r in result}) != 8:
+        raise ValueError('frozen prediction join must contain eight unique endpoints')
+    return result
+
+
+def prediction_contradictions(scientific, operability):
+    """List observable counterexamples; do not convert unresolved cells to negatives."""
+    rows = []
+    for key in ('P1', 'P2', 'P3a', 'P3b', 'P4'):
+        count = scientific[key].get('eligible_outcomes', {}).get('contradicted', 0)
+        if count:
+            rows.append(dict(prediction=key, count=count,
+                             evidence_path='results/scientific/evidence_ledger.csv',
+                             selection=f'{key}_status=contradicted'))
+    for key in ('P5', 'P6', 'P7'):
+        if operability[key]['status'] == 'contradicted':
+            rows.append(dict(prediction=key, count=1,
+                             evidence_path='results/operability/paired_ledger.csv' if key != 'P5' else 'results/operability/static_audit.csv',
+                             selection='see endpoint bounds and native evidence pointers'))
+    if scientific['P8']['status'] == 'contradicted':
+        rows.append(dict(prediction='P8', count=1,
+                         evidence_path='results/scientific/evidence_ledger.csv',
+                         selection='P8_pair_included=yes'))
+    return rows
+
+
+def sok_gap_scenario(cases, runs, population, definition, confidence):
+    """Exploratory transport scenario using disjoint SoK strata, not a population CI."""
+    layer_counts = {r['layer']: int(r['count']) for r in population if r['dimension'] == 'layer'}
+    chosen = [r for r in population if (
+        r['dimension'] == 'root_cause' and r['layer'] == 'Circuit'
+    ) or (
+        r['dimension'] == 'vulnerability_type' and r['layer'] in {'Integration', 'Frontend', 'Backend'}
+    )]
+    if set(layer_counts) != {'Circuit', 'Integration', 'Frontend', 'Backend'}:
+        raise ValueError('SoK layer partitions are incomplete')
+    by_layer = Counter()
+    by_family = Counter()
+    for r in chosen:
+        if r['count_status'] != 'exact' or not r['count'].isdigit():
+            raise ValueError('SoK crosswalk requires exact counts')
+        by_layer[r['layer']] += int(r['count'])
+        family = r['mapping_to_working_family']
+        if family not in FAMILIES | {'UNVERIFIED'}:
+            raise ValueError(f'unknown SoK crosswalk family {family}')
+        by_family[family] += int(r['count'])
+    if by_layer != layer_counts or sum(by_family.values()) != 141:
+        raise ValueError('SoK crosswalk is not a disjoint 141-case partition')
+    selected_cases = {case_id: c for case_id, c in cases.items()
+                      if confidence == 'all' or c['label_confidence'] == 'high'}
+    positive = {r['case_id'] for r in runs if r['mode'] == 'direct' and r['version'] == 'vulnerable'
+                and detected(r, definition) is True}
+    family_members = defaultdict(set)
+    for case_id, case in selected_cases.items():
+        for family in case['family'].split(';'):
+            if family in FAMILIES:
+                family_members[family].add(case_id)
+    total = sum(by_family.values())
+    mapped_point = mapped_low = mapped_high = 0.0
+    rate_unidentified = 0
+    family_rows = []
+    for family in sorted(FAMILIES):
+        count = by_family[family]
+        members = family_members[family]
+        n = len(members)
+        k = len(members & positive)
+        if family == 'F':
+            # The frozen matrix says the six configured Circom adapters have no
+            # backend/protocol proxy. This is a scope assumption, not a trial.
+            missed = low = high = 1.0
+            rate_basis = 'frozen_no_proxy_assumption'
+        elif n:
+            lo, hi = wilson(k, n)
+            missed, low, high = 1 - k/n, 1 - hi, 1 - lo
+            rate_basis = 'benchmark_direct_case_any_tool'
+        else:
+            missed, low, high = None, 0.0, 1.0
+            rate_basis = 'no_classified_benchmark_case'
+            rate_unidentified += count
+        if missed is not None:
+            mapped_point += count * missed
+        mapped_low += count * low
+        mapped_high += count * high
+        family_rows.append(dict(definition=definition, confidence=confidence,
+                                family=family, sok_cases=count, benchmark_cases=n,
+                                benchmark_detected=k, missed_point='' if missed is None else missed,
+                                missed_wilson_low=low, missed_wilson_high=high,
+                                rate_basis=rate_basis))
+    unknown = by_family['UNVERIFIED']
+    summary = dict(definition=definition, confidence=confidence,
+                   population_count=total, crosswalk_mapped=total-unknown,
+                   crosswalk_unverified=unknown,
+                   rate_unidentified=rate_unidentified,
+                   point_lower=mapped_point/total,
+                   point_upper=(mapped_point+unknown+rate_unidentified)/total,
+                   sensitivity_lower=mapped_low/total,
+                   sensitivity_upper=(mapped_high+unknown)/total,
+                   status='exploratory_scenario_not_population_estimate',
+                   assumptions='Disjoint SoK crosswalk; direct case-level any-tool attribution transports within families; F has zero configured proxy by frozen scope; unmapped SoK strata range from fully detected to fully missed. Wilson envelope excludes selection bias and is not a joint CI.')
+    return summary, family_rows
+
+
 def analyze(cases, manifest, rows, hypotheses=None):
     result = {'family_tool.csv': tool_rows(rows), 'family_method.csv': method_rows(rows)}
     direct = [r for r in rows if r['mode'] == 'direct' and r['version'] == 'vulnerable']
@@ -288,8 +457,10 @@ COLUMNS = {
  'gaps.csv':'case_id family status',
  'corpus.csv':'family confidence source cases',
  'hypothesis_observations.csv':'family tool proxy_prediction positive known unresolved assessment',
- 'prediction_endpoints.csv':'id prediction endpoint contrary_observation status reason',
- 'sok_extrapolation.csv':'population_count status estimate lower_bound upper_bound assumptions reason',
+ 'prediction_endpoints.csv':'id prediction endpoint contrary_observation status reason evidence_path',
+ 'prediction_contradictions.csv':'prediction count evidence_path selection',
+ 'sok_extrapolation.csv':'definition confidence population_count crosswalk_mapped crosswalk_unverified rate_unidentified point_lower point_upper sensitivity_lower sensitivity_upper status assumptions',
+ 'sok_gap_by_family.csv':'definition confidence family sok_cases benchmark_cases benchmark_detected missed_point missed_wilson_low missed_wilson_high rate_basis',
  'representativeness.csv':'population dimension category count denominator source',
 }
 
@@ -331,6 +502,8 @@ def main():
     p.add_argument('--manifest', required=True, type=Path)
     p.add_argument('--output-dir', required=True, type=Path)
     p.add_argument('--sok-population', type=Path, default=Path(__file__).resolve().parents[1]/'data/sok_population.csv')
+    p.add_argument('--scientific-endpoints', type=Path, default=Path(__file__).resolve().parents[1]/'results/scientific/endpoints.json')
+    p.add_argument('--operability-endpoints', type=Path, default=Path(__file__).resolve().parents[1]/'results/operability/endpoints.json')
     args = p.parse_args()
     root = Path(__file__).resolve().parents[1]
     subprocess.run(['git', 'rev-parse', '--verify', 'refs/tags/hypotheses-frozen^{commit}'], cwd=root, check=True, stdout=subprocess.DEVNULL)
@@ -355,9 +528,21 @@ def main():
     totals = [r for r in population if r['dimension']=='population' and r['count_status']=='exact']
     if len(totals) != 1 or not totals[0]['count'].isdigit():
         raise ValueError('SoK population requires exactly one exact population count')
-    unmapped = [r for r in population if r['dimension']=='vulnerability_type' and r['mapping_to_working_family']=='UNVERIFIED']
-    strata = ', '.join(f"{r['sok_id']}={r['count']}" for r in unmapped)
-    result['sok_extrapolation.csv'] = [dict(population_count=totals[0]['count'], status='not_estimable', estimate='', lower_bound='', upper_bound='', assumptions='Transportability of benchmark recall and a complete non-overlapping population crosswalk are required.', reason=f'Unmapped types: {strata}. Working families overlap across type and root-cause axes, so adding counts double-counts cases.')]
+    if int(totals[0]['count']) != 141:
+        raise ValueError('SoK classified population changed from sourced 141')
+    scientific = json.loads(args.scientific_endpoints.read_text(encoding='utf-8'))
+    operability = json.loads(args.operability_endpoints.read_text(encoding='utf-8'))
+    result['prediction_endpoints.csv'] = prediction_endpoints(
+        hypotheses, scientific, operability, args.scientific_endpoints,
+        args.operability_endpoints, args.runs,
+    )
+    result['prediction_contradictions.csv'] = prediction_contradictions(scientific, operability)
+    result['sok_extrapolation.csv'] = []
+    result['sok_gap_by_family.csv'] = []
+    for definition, confidence in itertools.product(('strict', 'loose'), ('all', 'high')):
+        summary, families = sok_gap_scenario(ci, rows, population, definition, confidence)
+        result['sok_extrapolation.csv'].append(summary)
+        result['sok_gap_by_family.csv'].extend(families)
     result['representativeness.csv'] = []
     for dimension in ('dsl','source'):
         counts = Counter(r[dimension] or 'unknown' for r in manifest)
@@ -367,7 +552,7 @@ def main():
     if len(circom)!=1 or len(circuit)!=1: raise ValueError('SoK circuit framework counts missing or ambiguous')
     result['representativeness.csv'].append(dict(population='SoK circuit', dimension='framework', category='Circom', count=circom[0]['count'], denominator=circuit[0]['count'], source='data/sok_population.csv'))
     output = args.output_dir.resolve()
-    if any((output / name).resolve() in {args.cases.resolve(), args.runs.resolve(), args.manifest.resolve(), args.sok_population.resolve()} for name in result):
+    if any((output / name).resolve() in {args.cases.resolve(), args.runs.resolve(), args.manifest.resolve(), args.sok_population.resolve(), args.scientific_endpoints.resolve(), args.operability_endpoints.resolve()} for name in result):
         p.error('output would overwrite an input')
     args.output_dir.mkdir(parents=True, exist_ok=True)
     for name, data in result.items():

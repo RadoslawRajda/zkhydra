@@ -2,6 +2,20 @@
 
 The entries below record the current analysis choices; historical evidence and unresolved validation are retained.
 
+## Endpoint provenance and exploratory SoK scenario
+
+- **Decision:** Generate the P1–P8 prediction table from the scientific and operational endpoint artifacts, not from family recall. The scientific generator records the exact SHA-256 of `runs_final.csv`; the analysis refuses stale or baseline-only endpoint JSON. Keep the four possible statuses and a separate contradiction ledger.
+- **Alternatives:** Continue marking all predictions not testable, infer confirmations from recall, or trust the endpoint JSON's `joined_runs_final` flag without checking the input bytes.
+- **Rationale:** Predictions have distinct premises and denominators. A final adjudication can change after the independent review, so matching the exact final-run bytes prevents a silent join to superseded decisions.
+- **Results impact:** P5–P7 may be assessed from operational evidence while P1–P4/P8 retain their own eligibility and uncertainty. Reconciliation requires regenerating scientific endpoints before analysis. This does not revise any frozen prediction or detection criterion.
+- **Reversibility:** Regenerate endpoint and analysis artifacts from an amended final-run table. Preserve previous evidence and record any adjudication revision separately.
+
+- **Decision:** Report an exploratory SoK missed-attribution *scenario* using its disjoint Circuit root-cause and non-Circuit vulnerability-type partitions. Map 120 of 141 classified findings to working families, leave 21 unmapped, and show both extremes for them. For family F's 23 backend findings use the frozen configured-tool no-proxy assumption because the benchmark has no F case. Apply direct case-level any-tool attribution rates within A–E; show strict, inclusive-loose, and high-confidence sensitivity. Wilson endpoints form a sensitivity envelope, not a population confidence interval.
+- **Alternatives:** Add SoK type and root-cause counts together (double-counting), assign all unmapped cases to a family, call zero detections proof of universal method failure, or give no numerical scenario.
+- **Rationale:** This supplies a transparent rough extrapolation requested for the thesis while exposing the unsupported transportability and F assumptions. Its crosswalk is checked as an exact non-overlapping 141-case partition; the convenience benchmark is not a probability sample.
+- **Results impact:** The range describes potential missed attribution by the six archived adapters under strong assumptions. It is not the measured prevalence of vulnerabilities detectable by no method, and its Wilson envelope does not cover selection bias or joint uncertainty.
+- **Reversibility:** Recompute from a revised, sourced SoK crosswalk, new independently evaluated families, or the reconciled run ledger; retain this scenario as an exploratory comparison.
+
 ## Corpus source classification
 
 - **Decision:** Use `zkbugs` for the 30 cases whose direct entrypoints identify pinned zkbugs dataset paths, and `manual` as a working classification for the 16 other cases. `data/case_provenance.csv` preserves the evidence for each case.
