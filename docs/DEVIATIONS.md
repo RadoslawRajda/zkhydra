@@ -11,3 +11,7 @@ The corrective decision is to restart blind rating in fresh contexts using only 
 ## Rater A v2 primary-document exposure
 
 Rater A v2 opened the permitted direct SignFp issue and disclosed that its body contained a CIVER verification result. The rater stopped without a labels CSV or commit; the attempt was discarded. The issue URL is quarantined in the source index and the safe source-code URL is retained. The protocol now requires a rater to stop and disclose any analyzer or tool verification result in a primary document, and to quarantine the link. This may leave evidence unverified; a future review can reconsider access with a documented decision, without erasing the incident.
+
+## Ekubo issue exposure in two rater attempts
+
+Rater A v3 and Rater B v2 stopped without labels or commits after opening the direct Ekubo issue, which included a boxed witness and an attribution to zkFuzz. Both attempts were discarded. Rater B left transient audit PDF and text files in the discarded worktree; preserve them as incident evidence and never reuse them. The issue is quarantined, while its indexed source code remains available. A non-blind exact-URL screening pass is logged separately; flagged and incompletely screened primary documents are withheld. The rater protocol now prohibits downloading PDFs into sparse worktrees. This conservative correction may leave fields unverified and can be revisited through documented full screening without erasing the incident.
