@@ -82,7 +82,7 @@ class RunTests(unittest.TestCase):
                 if row['tool'] == 'circom_civer':
                     self.assertEqual(row['tool_version'], 'unknown')
         import csv
-        with (ROOT/'data/patched_map.csv').open(newline='', encoding='utf-8') as f:
+        with (ROOT/'data/patched_map_at_normalization.csv').open(newline='', encoding='utf-8') as f:
             patches = {r['case_id']: r for r in csv.DictReader(f)}
         for row in rows:
             if row['version'] == 'patched':

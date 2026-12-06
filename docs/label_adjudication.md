@@ -44,7 +44,7 @@ The metadata preserves the raters’ shared categorical decisions and uses the r
 
 `disclosure_date` records a documented day of public disclosure. The OpenZeppelin public report carries a publication date of May 15, 2025. Audit periods, report version dates, project review dates and commit timestamps do not by themselves establish public disclosure. The other 45 records retain `UNVERIFIED`. No screened evidence supplied a verified case-specific monetary exposure, so `funds_at_risk` is `UNVERIFIED` in all 46 records. Qualitative consequences remain in `impact`. [OpenZeppelin public audit](https://www.openzeppelin.com/news/sso-account-recovery-circuits-audit)
 
-`patched_version_available=yes` means the patch ledger declares a candidate fix reference (36 cases). The 10 `no` values mean the ledger lacks a qualifying candidate. Validation of a patched control requires a separate source comparison and behavioral check. The original ledger retains the evidentiary basis and reference for each case. [Candidate fix references](../data/patched_map.csv)
+`patched_version_available=yes` means the current ledger records a candidate fix reference. The independent evidence review raised the count from 36 to 38, leaving eight cases without a qualifying reference. Validation of a patched control requires a separate source comparison and behavioral check. The normalization snapshot retains the 36/10 split used for the archived run ledger. [Current candidate references](../data/patched_map.csv) · [Normalization snapshot](../data/patched_map_at_normalization.csv) · [Independent review](label_independent_review.md)
 
 ## Reproduction
 
