@@ -3,7 +3,7 @@
 ## Phase status
 
 - Phase 0: integration branch and audit environment bootstrapped; prior audit and normalization history imported. Case manifest has 46 records and no vulnerability labels.
-- Phase 1: normalized 1,104 keys with explicit completeness and not-run reasons, independent grid/provenance validation, and real-output parser tests. The selected original accounts for 258 recorded outputs, 12 shared-compile short-circuits and six unavailable inputs; the baseline zkFuzz seed is unknown.
+- Phase 1: normalized 1,104 keys with explicit completeness and not-run reasons, independent grid/provenance validation, and real-output parser tests. The selected original accounts for 258 recorded outputs, 12 shared-compile short-circuits and six unavailable inputs; the central baseline seed is unknown, while per-execution zkFuzz seeds are recovered where recorded.
 - Phases 2–7: pending. No class-level aggregates may be computed or inspected before the hypotheses are frozen and tagged.
 
 ## References and decisions

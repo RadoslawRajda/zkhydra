@@ -72,7 +72,11 @@ class RunTests(unittest.TestCase):
                 self.assertEqual(row['git_head'], parser.HEAD)
                 self.assertEqual(row['image_digest'], parser.IMAGE)
                 self.assertEqual(row['manifest_sha256'], parser.MANIFEST_HASH)
-                self.assertEqual(row['seed'], 'unknown')
+                if row['tool'] != 'zkfuzz':
+                    self.assertEqual(row['seed'], 'unknown')
+                elif row['seed'] != 'unknown':
+                    output = parser.load(ROOT / row['snapshot_output_root'] / row['case_id'] / row['mode'] / 'zkfuzz/tool_output.json')
+                    self.assertIn('Random Seed: ' + row['seed'], output['stdout'])
                 self.assertEqual(row['container_output_root'], '/zkhydra/output/' + row['run_id'])
                 self.assertEqual(row['snapshot_output_root'], 'data/raw/output/' + row['run_id'])
                 if row['tool'] == 'circom_civer':

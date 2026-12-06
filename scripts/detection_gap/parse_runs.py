@@ -4,6 +4,7 @@ import argparse
 import csv
 import hashlib
 import json
+import re
 from pathlib import Path
 import tomllib
 
@@ -123,6 +124,14 @@ def generate(manifest_path, raw_root, patched_map_path=ROOT/'data/patched_map.cs
                                    container_output_root='/zkhydra/output/' + name, snapshot_output_root=rel(raw_root / name),
                                    tool_version=(run['versions'].get(tool) or 'unknown') if tool != 'circom_civer' else 'unknown', provenance=rel(target_path),
                                    raw_findings_path=rel(raw) if raw.exists() else '', notes='Recorded tool outcome: ' + native)
+                        if tool == 'zkfuzz' and (tool_dir / 'tool_output.json').exists():
+                            output = load(tool_dir / 'tool_output.json')
+                            seeds = set(re.findall(r'Random Seed:\s*(\d+)', output.get('stdout') or ''))
+                            if len(seeds) > 1:
+                                raise ValueError(f'Conflicting zkFuzz seeds: {tool_dir}')
+                            if seeds:
+                                row['seed'] = seeds.pop()
+                                row['notes'] += '; seed recorded in tool_output.json stdout'
                         if tool == 'circom_civer':
                             row['notes'] += '; recorded Circom compiler: ' + (summaries[mode]['run']['versions'].get(tool) or 'unknown')
                         if not (tool_dir / 'tool_output.json').exists():
