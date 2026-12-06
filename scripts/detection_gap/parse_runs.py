@@ -73,7 +73,7 @@ def parse_tool(tool, target, tool_dir):
     return 'tool_failure', failure, '', runtime, outcome
 
 
-def generate(manifest_path, raw_root, patched_map_path=ROOT/'data/patched_map.csv'):
+def generate(manifest_path, raw_root, patched_map_path=ROOT/'data/patched_map_at_normalization.csv'):
     digest = hashlib.sha256(manifest_path.read_bytes()).hexdigest()
     if digest != MANIFEST_HASH:
         raise ValueError('Manifest hash does not match the selected runs')
@@ -149,7 +149,7 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument('--manifest', type=Path, default=ROOT/'corpora/circom-security/manifest.toml')
     parser.add_argument('--raw-root', type=Path, default=ROOT/'data/raw/output')
-    parser.add_argument('--patched-map', type=Path, default=ROOT/'data/patched_map.csv')
+    parser.add_argument('--patched-map', type=Path, default=ROOT/'data/patched_map_at_normalization.csv')
     parser.add_argument('--output', type=Path, default=ROOT/'results/runs.csv')
     args = parser.parse_args()
     rows = generate(args.manifest, args.raw_root, args.patched_map)

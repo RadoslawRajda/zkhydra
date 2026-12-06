@@ -1,11 +1,11 @@
 # Phase 1: normalized run records
 
-`results/runs.csv` is a long table: one row per manifest case, tool, mode and version. Regenerate with `python3 scripts/detection_gap/parse_runs.py`; validate separately with `python3 scripts/detection_gap/validate_runs.py` and run `python3 -m pytest -q tests/detection_gap`. Python 3.11+ is required. The commands read the immutable local `data/raw/output/` snapshot, and never modify it. No vulnerability labels or class aggregates are inputs.
+`results/runs.csv` has one row per manifest case, tool, mode, and version. Regenerate with `python3 scripts/detection_gap/parse_runs.py --patched-map data/patched_map_at_normalization.csv`. Validate separately with `python3 scripts/detection_gap/validate_runs.py` and run `python3 -m pytest -q tests/detection_gap`. Python 3.11+ is required. The commands read the immutable local `data/raw/output/` snapshot, and never modify it. No vulnerability labels or class aggregates are inputs.
 
 | Column | Meaning |
 |---|---|
 | `case_id`, `tool`, `method` | Manifest case, executable, and intended grouping: Circomspect static; Civer, ConsCS, Picus and Ecne symbolic; zkFuzz fuzzing. This grouping is not a verified capability or property claim. |
-| `mode`, `version` | `direct` or `original`; `vulnerable` or `patched`. Only vulnerable runs are selected; patched rows are `not_run`, with reasons based on `data/patched_map.csv`: a documented candidate fix reference or no documented fix reference. A reference is not a validated control or verified patch. |
+| `mode`, `version` | `direct` or `original`; `vulnerable` or `patched`. The selected runs use the vulnerable version. Patched rows are `not_run`, with explanations for candidate availability based on the historical `data/patched_map_at_normalization.csv`. The current `data/patched_map.csv` tracks later evidence for candidate fix references. Control eligibility requires separate validation. |
 | `raw_outcome` | `reported`, `no_report`, `tool_failure`, or `not_run`. A report is an analyzer finding, not a match to the case or a confirmed vulnerability. |
 | `adjudicated_outcome` | Always blank in Phase 1; reserved for Phase 4. |
 | `failure_type` | `compile_error`, `timeout`, `unsupported_feature`, `crash`, `oom`, `other`, or `none`. `other` includes indeterminate or unclassified errors; blank finding counts are unknown, not zero. |

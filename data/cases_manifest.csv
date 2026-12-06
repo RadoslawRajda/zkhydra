@@ -37,8 +37,8 @@ least-authority-issue-c-babyjubjub-two-torsion,circom,https://github.com/TaceoLa
 hexens-ETRP-16-missing-curve-validation,circom,https://github.com/ava-labs/EncryptedERC.git,target-071,target-072,full_project,manual,yes
 sealed-swap-zero-secret,circom,https://github.com/gloamtrade/gloam.git,target-073,target-074,full_project,manual,no
 sealed-swap-rate-floor-range,circom,https://github.com/gloamtrade/gloam.git,target-075,target-076,full_project,manual,no
-non-membership-adjacency,circom,https://github.com/ZKELLA-org/zkella.git,target-077,target-078,full_project,manual,no
-note-owner-nullifier-binding,circom,https://github.com/ZKELLA-org/zkella.git,target-079,target-080,full_project,manual,no
+non-membership-adjacency,circom,https://github.com/ZKELLA-org/zkella.git,target-077,target-078,full_project,manual,yes
+note-owner-nullifier-binding,circom,https://github.com/ZKELLA-org/zkella.git,target-079,target-080,full_project,manual,yes
 AC-03-byte-selector-out-of-range,circom,https://github.com/punkadillo/anoncitizen.git,target-081,target-082,local_wrapper,manual,no
 AC-02-photo-hasher-length,circom,https://github.com/punkadillo/anoncitizen.git,target-083,target-084,local_wrapper,manual,no
 SignFp-nonunique-sign,circom,https://github.com/0xPolygonHermez/stark-recurser.git,target-085,,unavailable,manual,yes
