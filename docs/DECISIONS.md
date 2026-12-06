@@ -47,6 +47,7 @@ The entries below record the current analysis choices; historical evidence and u
 - **Rationale:** The approximately 71 GB output snapshot and configuration evidence can be checked without modifying the source. It is local, not an external backup.
 - **Results impact:** Normalized records can point back to stable, checkable evidence; the snapshot alone does not establish external archival or source equivalence.
 - **Reversibility:** Create and document a new verified snapshot if evidence changes; retain the old inventory and provenance.
+- **Durable local copy:** The primary checkout also contains `data/raw/` as a read-only copy with the same `SHA256SUMS` bytes. Its path is excluded only through local `.git/info/exclude`; no tracked file on the corpus branch was changed. This protects the evidence from temporary worktree cleanup, but is still not an off-machine backup.
 
 ## Original input scope and pairing
 

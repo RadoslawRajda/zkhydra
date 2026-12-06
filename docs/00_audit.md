@@ -64,7 +64,7 @@ Kanoniczne dane wejściowe to `output/circom-security-direct-20261206T013713Z` i
 
 Zakres 45 original to 39 `full_project` (domknięcie zależności upstream od entrypointu, nie dosłownie całe repozytorium) oraz 6 `local_wrapper`. SignFp pozostaje niedostępny w original: manifest wskazuje brak specyficznego ZisK AIROUT/PilOut i wygenerowanego obwodu weryfikatora. Original nie oznacza poprawionej wersji; dostępność i zgodność poprawek nadal wymagają osobnego sprawdzenia.
 
-Migawka surowych danych w worktree normalizacji `data/raw` obejmuje klon APFS katalogu output (~71 GB), 11 konfiguracji zkhydra, 140 roboczych i 139 przypiętych konfiguracji zkbugs oraz dokumenty audytu. `SHA256SUMS` obejmuje 5059 plików; migawkę ustawiono tylko do odczytu. Jest to lokalna migawka, a nie dowód zewnętrznej archiwizacji. Szczegóły środowiska i ograniczenia: `docs/05_environment.md`.
+Migawka surowych danych w worktree normalizacji `data/raw` obejmuje klon APFS katalogu output (~71 GB), 11 konfiguracji zkhydra, 140 roboczych i 139 przypiętych konfiguracji zkbugs oraz dokumenty audytu. `SHA256SUMS` obejmuje 5059 plików; migawkę ustawiono tylko do odczytu. Identyczną lokalną kopię zapisano w `data/raw/` głównego checkoutu, żeby przetrwała usunięcie worktree z `/private/tmp`; nie jest to kopia poza komputerem. Szczegóły środowiska i ograniczenia: `docs/05_environment.md`.
 
 ## Wcześniejsze kandydaty i historia (tylko odczyt)
 
