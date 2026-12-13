@@ -76,6 +76,12 @@ class ZkFuzz(AbstractTool):
         circuit_file_path = Path(input_paths.circuit_file)
 
         cmd = ["zkfuzz", str(circuit_file_path), *input_paths.link_flags]
+        if input_paths.prime != "bn128":
+            cmd.extend(["--prime", input_paths.prime])
+            if input_paths.prime == "goldilocks":
+                # zkFuzz defaults its separate debug field to BN254 even
+                # when the source compiler receives --prime goldilocks.
+                cmd.extend(["--debug_prime", "18446744069414584321"])
         return self.run_command(cmd, timeout, input_paths.circuit_dir)
 
     def _helper_parse_output(self, tool_result_raw: Path) -> ZkFuzzParsed:

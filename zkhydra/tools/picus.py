@@ -110,12 +110,12 @@ class Picus(AbstractTool):
         run_script = TOOL_DIR / "run-picus"
 
         current_dir = Path.cwd()
-        self.change_directory(TOOL_DIR)
-
-        cmd = [str(run_script), str(source_path)]
-        result = self.run_command(cmd, timeout, input_paths.circuit_dir)
-        self.change_directory(current_dir)
-        return result
+        try:
+            self.change_directory(TOOL_DIR)
+            cmd = [str(run_script), str(source_path)]
+            return self.run_command(cmd, timeout, input_paths.circuit_dir)
+        finally:
+            self.change_directory(current_dir)
 
     def _helper_parse_output(self, tool_result_raw: Path) -> PicusParsed:
         """Parse Picus output and classify the result.

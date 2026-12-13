@@ -1,0 +1,7 @@
+# Explicit local image for corpus development and reproducible benchmark runs.
+services:
+  zkhydra:
+    image: zkhydra:local
+    build:
+      context: .
+      dockerfile: Dockerfile

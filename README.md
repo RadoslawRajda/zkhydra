@@ -10,12 +10,12 @@ A unified framework for running zero-knowledge circuit security analysis tools. 
 # Pull the image
 docker pull ghcr.io/zksecurity/zkhydra:latest
 
-docker-compose run --rm zkhydra uv run python -m zkhydra.main analyze \
+docker compose run --rm zkhydra uv run python -m zkhydra.main analyze \
   --input examples/test_bug_2/circuits/circuit.circom \
   --tools circomspect,circom_civer,picus,zkfuzz
 
 # or
-docker-compose run --rm zkhydra /bin/bash
+docker compose run --rm zkhydra /bin/bash
 ```
 
 ### Analyze Your First Circuit
@@ -41,10 +41,95 @@ volumes:
 Then analyze:
 
 ```bash
-docker-compose run --rm zkhydra uv run python -m zkhydra.main analyze \
+docker compose run --rm zkhydra uv run python -m zkhydra.main analyze \
   --input my-circuits/circuit.circom \
   --tools circomspect,circom_civer,picus
 ```
+
+## Circom Security Corpus
+
+The v1 manifest at `corpora/circom-security/manifest.toml` pins 46 cases to
+upstream Git revisions. It defines 46 `direct` targets and 45 available
+`original` targets. `SignFp-nonunique-sign` has no reproducible public original
+circuit. The controlled zkbugs comparison covers **direct only**.
+
+Prepare the pinned sources and verify the cache from the repository root:
+
+```bash
+./scripts/prepare_circom_corpus.sh
+```
+
+Corpus benchmarks use the **local** image explicitly. The default Compose file
+used in Quick Start continues to use the published image. Build the local image
+once, then choose a fresh output directory for each run:
+
+```bash
+docker compose -f docker-compose.yml -f docker-compose.local.yml build zkhydra
+
+# Direct (default): 46 targets
+docker compose -f docker-compose.yml -f docker-compose.local.yml run --rm \
+  -v "$(pwd)/zkhydra:/zkhydra/zkhydra" \
+  -v "$(pwd)/corpora:/zkhydra/corpora" \
+  zkhydra uv run python -m zkhydra.main corpus \
+    --tools all --jobs 2 --timeout 600 --log-file \
+    --output output/circom-security-direct-MY_RUN
+
+# Original: 45 available targets
+docker compose -f docker-compose.yml -f docker-compose.local.yml run --rm \
+  -v "$(pwd)/zkhydra:/zkhydra/zkhydra" \
+  -v "$(pwd)/corpora:/zkhydra/corpora" \
+  zkhydra uv run python -m zkhydra.main corpus \
+    --corpus-mode original --tools all --jobs 2 --timeout 600 --log-file \
+    --output output/circom-security-original-MY_RUN
+```
+
+`./scripts/run_circom_security_benchmark.sh` runs those two modes sequentially
+with separate timestamped outputs. Each run writes `summary.json`, per-target
+`target.json`, per-tool `tool_output.json` and raw logs. `processed` means the
+runner saved a record. A timeout or unsupported profile is not a negative
+detector result. Source inventories and SHA-256 hashes live in the ignored
+`corpora/circom-security/cache/` and are referenced by each new target record.
+
+To add a case, assign unused `target-NNN` IDs and add one complete `[[cases]]`
+entry. This existing case illustrates the manifest contract:
+
+```toml
+[[cases]]
+name = "koukyosyumei_clamp_comparator_overflow"
+repo = "https://github.com/inference-labs-inc/subnet-2-circom.git"
+commit = "d310309c141d36504b3486cebd96ed70ef3a4fdf"
+report = "https://github.com/zksecurity/zkbugs/blob/a0eed744ba1a816acaa2fae597f4e79b4fd01aea/dataset/circom/inference-labs-inc/subnet-2-circom/koukyosyumei_clamp_comparator_overflow/zkbugs_config.json"
+flags = ["--O0", "--r1cs", "--wasm", "--sym"]
+license = "No LICENSE or NOTICE found at the pinned commit"
+
+[cases.direct]
+target_id = "target-009"
+entrypoint = "zkbugs:dataset/circom/inference-labs-inc/subnet-2-circom/koukyosyumei_clamp_comparator_overflow/circuit.circom"
+include = ["zkbugs:dataset/codebases/circom/inference-labs-inc/subnet-2-circom/d310309c141d36504b3486cebd96ed70ef3a4fdf", "zkbugs:dataset/circom/dependencies/circomlib"]
+
+[cases.original]
+target_id = "target-010"
+entrypoint = "local:cases/koukyosyumei_clamp_comparator_overflow/original.circom"
+include = ["project:src"]
+```
+
+The tracked original wrapper at the path above contains:
+
+```circom
+pragma circom 2.0.0;
+include "clampTensor.circom";
+component main = Clamp(8);
+```
+
+A case that uses another upstream source can use `project:` references instead
+of `zkbugs:`. Add a local wrapper when the source has no suitable entrypoint,
+then run `./scripts/prepare_circom_corpus.sh --case NAME` to validate it.
+Source compatibility transforms are declared in `source_compat` only for
+pinned upstream setup behavior.
+
+The [v1 results and limitations](reports/circom-direct-evaluation.md) are
+readable without generated artifacts. The [controlled experiment procedure](reports/circom-direct-experiment.md)
+contains the comparison, audit, repeat and 16-case commands.
 
 ## Running on zkbugs Dataset
 
@@ -72,7 +157,7 @@ under `<output>/<bug_name>/` plus a dataset-level `summary.json`.
 
 ```bash
 # Docker (recommended): mount both your zkhydra source and the zkbugs clone.
-docker-compose run --rm \
+docker compose run --rm \
   -v $(pwd)/zkhydra:/zkhydra/zkhydra \
   -v $(pwd)/../zkbugs:/zkhydra/zkbugs \
   zkhydra uv run python -m zkhydra.main zkbugs \
@@ -299,7 +384,7 @@ uv run python -m zkhydra.main zkbugs \
 ### Single Tool Analysis
 
 ```bash
-docker-compose run --rm zkhydra uv run python -m zkhydra.main analyze \
+docker compose run --rm zkhydra uv run python -m zkhydra.main analyze \
   --input examples/test_bug/circuits/circuit.circom \
   --tools circomspect
 ```
@@ -320,7 +405,7 @@ uv run python -m zkhydra.main zkbugs \
 ### Multiple Tools with Timeout
 
 ```bash
-docker-compose run --rm zkhydra uv run python -m zkhydra.main analyze \
+docker compose run --rm zkhydra uv run python -m zkhydra.main analyze \
   --input examples/test_bug/circuits/circuit.circom \
   --tools circomspect,circom_civer,zkfuzz \
   --timeout 300
@@ -330,7 +415,7 @@ docker-compose run --rm zkhydra uv run python -m zkhydra.main analyze \
 
 ```bash
 # From host machine with zkbugs cloned locally
-docker-compose run --rm zkhydra uv run python -m zkhydra.main zkbugs \
+docker compose run --rm zkhydra uv run python -m zkhydra.main zkbugs \
   --dataset zkbugs/dataset/circom \
   --zkbugs-mode direct \
   --tools all \
@@ -342,7 +427,7 @@ docker-compose run --rm zkhydra uv run python -m zkhydra.main zkbugs \
 ### Single bug (fast feedback loop)
 
 ```bash
-docker-compose run --rm zkhydra uv run python -m zkhydra.main zkbugs \
+docker compose run --rm zkhydra uv run python -m zkhydra.main zkbugs \
   --dataset zkbugs/dataset/circom \
   --tools circomspect,circom_civer \
   --bugs veridise_decoder_accepting_bogus_output_signal \
@@ -431,8 +516,8 @@ uv run python -m zkhydra.main --help
 # Build image locally (takes 30-60 minutes)
 docker build -t zkhydra:latest .
 
-# Or use docker-compose
-docker-compose build
+# Or use the explicit local Compose override
+docker compose -f docker-compose.yml -f docker-compose.local.yml build zkhydra
 ```
 
 ## Development
@@ -486,8 +571,8 @@ For large circuits, run tools individually:
 # Pull latest image
 docker pull ghcr.io/zksecurity/zkhydra:latest
 
-# Rebuild locally if needed
-docker-compose build --no-cache
+# Rebuild the local benchmark image if needed
+docker compose -f docker-compose.yml -f docker-compose.local.yml build --no-cache
 ```
 
 ## Funding

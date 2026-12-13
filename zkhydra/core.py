@@ -174,19 +174,36 @@ def execute_tools(
     results = {}
 
     for tool_name, tool_instance in tool_registry.items():
-        logging.info(f"Running {tool_name}...")
+        logging.debug("Running %s...", tool_name)
+        start_cwd = Path.cwd()
 
         # Create output directory for this tool
-        tool_output_dir = output_dir / tool_name
+        tool_output_dir = (output_dir / tool_name).resolve()
         ensure_dir(tool_output_dir)
         raw_output_file = Path(tool_output_dir) / "raw.txt"
 
         # Execute tool - returns ToolOutput object
-        tool_output = tool_instance.execute(
-            input_paths, timeout, raw_output_file
-        )
-
-        results[tool_name] = tool_instance.process_output(tool_output)
+        try:
+            tool_output = tool_instance.execute(
+                input_paths, timeout, raw_output_file
+            )
+            results[tool_name] = tool_instance.process_output(tool_output)
+        except Exception as exc:
+            # A parser or adapter failure must not discard the other tools'
+            # results for this target. Keep the error beside the raw output.
+            logging.exception("%s: tool adapter failed", tool_name)
+            error = f"{type(exc).__name__}: {exc}"
+            with raw_output_file.open("a", encoding="utf-8") as raw:
+                raw.write(f"\n[zkHydra adapter error: {error}]\n")
+            results[tool_name] = ToolResult(
+                status=ToolStatus.FAILED,
+                message=error,
+                execution_time=0.0,
+                error=error,
+                raw_output_file=str(raw_output_file),
+            )
+        finally:
+            os.chdir(start_cwd)
 
     return results
 
@@ -479,7 +496,10 @@ def generate_ground_truth(
 
 
 def precompile_circuit(
-    input_paths: Input, scratch_dir: Path, timeout: int
+    input_paths: Input,
+    scratch_dir: Path,
+    timeout: int,
+    compiler_flags: tuple[str, ...] | None = None,
 ) -> Input | None:
     """Compile circom once so ecneproject / picus can reuse the artifacts.
 
@@ -490,21 +510,26 @@ def precompile_circuit(
     cmd = [
         "circom",
         input_paths.circuit_file,
-        "--r1cs",
-        "--sym",
-        "--wasm",
-        "--O0",
+        *(
+            compiler_flags
+            if compiler_flags is not None
+            else ("--r1cs", "--sym", "--wasm", "--O0")
+        ),
         "-o",
         str(scratch_dir),
         *input_paths.link_flags,
     ]
     log_path = scratch_dir / "compile.log"
+    record_path = scratch_dir / "compile.json"
+    record = {"command": cmd, "timeout_seconds": timeout}
     try:
         result = subprocess.run(
             cmd, capture_output=True, text=True, timeout=timeout
         )
     except subprocess.TimeoutExpired:
         log_path.write_text("[circom compile timed out]\n", encoding="utf-8")
+        record.update(status="timeout", return_code=None)
+        record_path.write_text(json.dumps(record, indent=2) + "\n", encoding="utf-8")
         logging.warning(
             "precompile_circuit: timed out for %s", input_paths.circuit_file
         )
@@ -512,6 +537,9 @@ def precompile_circuit(
 
     combined = f"cmd: {shlex.join(cmd)}\n\nstdout:\n{result.stdout}\n\nstderr:\n{result.stderr}\n"
     log_path.write_text(combined, encoding="utf-8")
+    record.update(status="success" if result.returncode == 0 else "failed",
+                  return_code=result.returncode)
+    record_path.write_text(json.dumps(record, indent=2) + "\n", encoding="utf-8")
     if result.returncode != 0:
         logging.warning(
             "precompile_circuit: circom failed for %s (rc=%s)",
@@ -523,6 +551,8 @@ def precompile_circuit(
     r1cs = next(iter(scratch_dir.glob("*.r1cs")), None)
     sym = next(iter(scratch_dir.glob("*.sym")), None)
     if r1cs is None or sym is None:
+        record["status"] = "artifact_missing"
+        record_path.write_text(json.dumps(record, indent=2) + "\n", encoding="utf-8")
         logging.warning(
             "precompile_circuit: r1cs/sym missing in %s", scratch_dir
         )

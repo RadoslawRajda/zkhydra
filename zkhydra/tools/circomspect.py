@@ -2,7 +2,6 @@ import json
 import logging
 import os
 import re
-import shutil
 import sys
 import tempfile
 from dataclasses import dataclass, field
@@ -20,6 +19,8 @@ from .base import (
     ToolOutput,
     get_tool_result_parsed,
 )
+
+_INCLUDE = re.compile(r'^\s*include\s+"([^"]+)"\s*;', re.MULTILINE)
 
 # From circomspect: https://github.com/trailofbits/circomspect/blob/ece9efe0a21e6c422a43ab6f2e1c0ce99678013b/program_structure/src/program_library/report_code.rs#L164C13-L182C44
 CS_MAPPING = {
@@ -146,59 +147,62 @@ class Circomspect(AbstractTool):
         directory that mirrors the link contract via symlinks.
         """
         circuit_file_path = Path(input_paths.circuit_file)
-        target_circuit = self._prepare_circuit_for_circomspect(
-            input_paths, circuit_file_path
-        )
-        cmd = ["circomspect", str(target_circuit), "-l", "INFO", "-v"]
-        return self.run_command(cmd, timeout, input_paths.circuit_dir)
+        if not input_paths.link_flags:
+            cmd = ["circomspect", str(circuit_file_path), "-l", "INFO", "-v"]
+            return self.run_command(cmd, timeout, input_paths.circuit_dir)
+        with tempfile.TemporaryDirectory(prefix="zkhydra-circomspect-") as temp:
+            target_circuit = self._prepare_circuit_for_circomspect(
+                input_paths, circuit_file_path, Path(temp)
+            )
+            cmd = ["circomspect", str(target_circuit), "-l", "INFO", "-v"]
+            return self.run_command(cmd, timeout, input_paths.circuit_dir)
 
     def _prepare_circuit_for_circomspect(
-        self, input_paths: Input, circuit_file_path: Path
+        self, input_paths: Input, circuit_file_path: Path, scratch_root: Path
     ) -> Path:
-        """Return a circom entrypoint that circomspect can resolve.
+        """Copy the source closure using Circom's ordered `-l` lookup.
 
-        - If circuit_file_path already lives under the codebase, sibling
-          includes resolve naturally; run in place.
-        - Otherwise mirror the link contract into a fresh scratch dir under
-          $TMPDIR: copy the wrapper and symlink each `-l <path>` target's
-          children into the scratch root so `include "circuits/..."` lines
-          resolve without polluting the dataset.
+        Linking whole top-level directories is incorrect when two roots both
+        contain, for example, `circuits/`: a missing file in the first root
+        must still be found in the second. Resolve each include separately.
         """
-        if not input_paths.link_flags:
-            return circuit_file_path
+        scratch_root = scratch_root.resolve()
+        target_wrapper = scratch_root / "src/a/b/c/d/e" / circuit_file_path.name
+        search_roots = [
+            Path(path).resolve()
+            for path in self._extract_link_paths(input_paths.link_flags)
+        ]
+        staged: dict[Path, Path] = {}
 
-        codebase = Path(input_paths.codebase) if input_paths.codebase else None
-        if codebase is not None:
-            try:
-                circuit_file_path.resolve().relative_to(codebase.resolve())
-                return circuit_file_path
-            except ValueError:
-                pass
-
-        scratch_root = Path(tempfile.mkdtemp(prefix="zkhydra-circomspect-"))
-
-        target_wrapper = scratch_root / circuit_file_path.name
-        shutil.copy2(circuit_file_path, target_wrapper)
-
-        link_paths = self._extract_link_paths(input_paths.link_flags)
-        for link_path in link_paths:
-            link_path_obj = Path(link_path)
-            if not link_path_obj.is_dir():
-                continue
-            for child in link_path_obj.iterdir():
-                dest = scratch_root / child.name
-                if dest.is_symlink() or dest.exists():
+        def copy_closure(source: Path, destination: Path) -> None:
+            source = source.resolve()
+            destination = Path(os.path.normpath(destination))
+            if not destination.is_relative_to(scratch_root):
+                raise ValueError(f"Circomspect include escapes scratch: {destination}")
+            if destination.exists() or destination.is_symlink():
+                if destination.is_file() and destination.read_bytes() == source.read_bytes():
+                    return
+                raise ValueError(f"Conflicting Circomspect include: {destination}")
+            destination.parent.mkdir(parents=True, exist_ok=True)
+            if source in staged:
+                destination.symlink_to(staged[source])
+                return
+            data = source.read_bytes()
+            destination.write_bytes(data)
+            staged[source] = destination
+            for name in _INCLUDE.findall(data.decode("utf-8", errors="replace")):
+                include = Path(name)
+                if include.is_absolute():
+                    raise ValueError(f"Absolute Circomspect include: {name}")
+                candidates = [source.parent / include]
+                candidates.extend(root / include for root in search_roots)
+                found = next((path for path in candidates if path.is_file()), None)
+                if found is None:
+                    logging.warning("Circomspect include %r missing from %s", name, source)
                     continue
-                try:
-                    os.symlink(child.resolve(), dest)
-                except OSError as exc:
-                    logging.debug(
-                        "circomspect scratch: cannot symlink %s -> %s: %s",
-                        child,
-                        dest,
-                        exc,
-                    )
+                copy_closure(found, destination.parent / include)
 
+        copy_closure(circuit_file_path, target_wrapper)
         return target_wrapper
 
     @staticmethod
@@ -312,8 +316,11 @@ class Circomspect(AbstractTool):
         notes_count = sum(1 for issue in issues if issue.severity == "note")
         errors_count = sum(1 for issue in issues if issue.severity == "error")
 
+        # Parser/type errors make the analysis incomplete. Keep them in
+        # parsed.json for diagnosis, but never count them as bug findings.
+        has_diagnostic_error = any(issue.code not in CS_MAPPING for issue in issues)
         return CircomspectParsed(
-            status="success",
+            status="error" if has_diagnostic_error else "success",
             issues=issues,
             total_issues=len(issues),
             warnings_count=warnings_count,
@@ -340,12 +347,14 @@ class Circomspect(AbstractTool):
         # Determine analysis status
         if parsed_output.status == "timeout":
             analysis_status = AnalysisStatus.TIMEOUT
+        elif parsed_output.status == "error":
+            analysis_status = AnalysisStatus.ERROR
         elif parsed_output.issues:
             analysis_status = AnalysisStatus.BUGS_FOUND
         else:
             analysis_status = AnalysisStatus.NO_BUGS
 
-        for issue in parsed_output.issues:
+        for issue in parsed_output.issues if parsed_output.status == "success" else []:
             # Map to standardized bug category
             unified_title = CIRCOMSPECT_TO_STANDARD.get(
                 issue.name, StandardizedBugCategory.COMPUTATIONAL_ISSUE

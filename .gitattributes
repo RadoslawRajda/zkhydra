@@ -1,0 +1,3 @@
+# Preserve attributed circuit source bytes when importing from the pinned corpus.
+corpora/circom-security/cases/veridise_fortxreward_abstracted_away_in_reward_calc/sources/rewardsExtended.circom whitespace=-blank-at-eol
+corpora/circom-security/cases/veridise_missing_range_checks_on_comparison_circuits/original.circom whitespace=-blank-at-eol
